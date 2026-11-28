@@ -21,11 +21,11 @@ import { userSeats } from '../../lib/seats'
 
 const labelClass = 'text-[10px] font-bold uppercase tracking-widest text-ink-faint'
 const FILTERS: { value: InvitationStatus | ''; label: string }[] = [
-  { value: '', label: 'All' }, { value: 'pending', label: 'Waiting' }, { value: 'accepted', label: 'Accepted' },
+  { value: '', label: 'All' }, { value: 'pending', label: 'Pending' }, { value: 'accepted', label: 'Accepted' },
   { value: 'expired', label: 'Expired' }, { value: 'cancelled', label: 'Cancelled' },
 ]
 const TONE: Record<InvitationStatus, 'warning' | 'success' | 'error' | 'info'> = { pending: 'warning', accepted: 'success', expired: 'error', cancelled: 'info' }
-const WORDS: Record<InvitationStatus, string> = { pending: 'Waiting', accepted: 'Accepted', expired: 'Expired', cancelled: 'Cancelled' }
+const WORDS: Record<InvitationStatus, string> = { pending: 'Pending', accepted: 'Accepted', expired: 'Expired', cancelled: 'Cancelled' }
 
 export default function InvitationsPage() {
   const [filter, setFilter] = useState<InvitationStatus | ''>('')

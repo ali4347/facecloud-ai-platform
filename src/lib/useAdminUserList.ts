@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { listAdminUsersPage, type AccountType } from './api/adminUsers'
+import { hasHealthFields, type HealthInput } from './accountHealth'
 import { useApiResource, type AsyncState } from './useApiResource'
 import { mockUsers } from '../data/mock'
 import type { Role } from '../data/mock'
@@ -23,6 +24,8 @@ export interface AccountRow {
   accountType?: AccountType | null
   /** Shared organizations the account is an active member of. */
   sharedOrganizations?: number | null
+  /** What the badges and the sign-in summary read (live only; the new fields are absent on an older backend, and then nothing extra is shown). */
+  health?: HealthInput
 }
 
 export interface AccountPage { count: number; rows: AccountRow[] }
@@ -56,6 +59,11 @@ export function useAdminUserList(search: string, page: number, role?: Role, acco
           suspended: u.is_suspended || !u.is_active, suspensionReason: u.suspension_reason || undefined, uploads: u.uploads_count ?? null,
           lastLogin: u.last_login ?? null, joinedAt: u.date_joined,
           accountType: u.account_type ?? null, sharedOrganizations: u.shared_organization_count ?? null,
+          health: hasHealthFields(u) ? {
+            role: u.role, is_active: u.is_active, is_suspended: u.is_suspended, is_email_verified: u.is_email_verified,
+            password_setup_pending: u.password_setup_pending, login_ready: u.login_ready, login_blockers: u.login_blockers,
+            moderator_memberships: u.moderator_memberships, setup_email: u.setup_email,
+          } : undefined,
         })),
       }
     },

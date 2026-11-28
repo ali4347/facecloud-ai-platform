@@ -12,6 +12,7 @@ import { NewAccountForm, CreatedAccountNotice } from '../../components/admin/New
 import type { NewAccount } from '../../components/admin/NewAccountForm'
 import { accountTypeLabel, createAdminUser, sendAdminPasswordReset, setAdminUserSuspended, type AccountType } from '../../lib/api/adminUsers'
 import { UserDetailsDialog } from '../../components/admin/UserDetailsDialog'
+import { AccountBadges, ResendSetupLink, SignInLine } from '../../components/admin/AccountHealth'
 import { teamsOf, useAdminOrganizations } from '../../lib/useAdminOrganizations'
 import { USE_API } from '../../lib/api/config'
 import { USERS_PAGE_SIZE, useAdminUserList, type AccountRow as UserRow } from '../../lib/useAdminUserList'
@@ -225,9 +226,18 @@ export default function UsersPage() {
                 ...(users.some(u => u.accountType) ? [{ key: 'accountType', label: 'Account', render: (row: Record<string, unknown>) => (
                   <span className="text-xs text-ink-soft">{accountTypeLabel(row.accountType as AccountType | null, row.sharedOrganizations as number | null)}</span>
                 ) }] : []),
-                { key: 'suspended', label: 'Status', render: row => (
-                  <StatusBadge status={row.suspended ? 'error' : 'success'} label={row.suspended ? 'Suspended' : 'Active'} />
-                )},
+                { key: 'suspended', label: 'Status', render: row => {
+                  const health = (row as unknown as UserRow).health
+                  // A backend that reports the new fields gets the distinct badges; an older one keeps the single badge.
+                  if (!health) return <StatusBadge status={row.suspended ? 'error' : 'success'} label={row.suspended ? 'Suspended' : 'Active'} />
+                  return (
+                    <div className="max-w-[300px]">
+                      <AccountBadges health={health} />
+                      <SignInLine health={health} />
+                      {USE_API && <ResendSetupLink userId={Number(row.id)} email={String(row.email)} health={health} onDone={reload} />}
+                    </div>
+                  )
+                }},
                 // Hidden rather than guessed when the backend does not report a count.
                 ...(users.some(u => u.uploads !== null) ? [{ key: 'uploads', label: 'Uploads', render: (row: Record<string, unknown>) => (
                   <span className="text-sm font-semibold text-ink-soft">{row.uploads === null ? '—' : String(row.uploads)}</span>

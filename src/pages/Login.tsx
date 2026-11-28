@@ -8,6 +8,7 @@ import { USE_API } from '../lib/api/config'
 import { FaceCloudLogo } from '../components/branding/FaceCloudLogo'
 import { saveSession, type Session } from '../lib/session'
 import { safeNext } from '../lib/safeNext'
+import { SigninHostNote } from '../components/ui/SigninHostNote'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -136,6 +137,7 @@ export default function Login() {
               }}
             >
               {error}
+              <SigninHostNote />
             </div>
           )}
 

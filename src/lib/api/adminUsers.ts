@@ -23,7 +23,20 @@ export interface AdminUser {
   account_type?: 'personal' | 'organization'
   /** In how many shared organizations the account is an active member. */
   shared_organization_count?: number
+  /** The person has no password of their own yet (an administrator created the account without one). Missing on an older backend. */
+  password_setup_pending?: boolean
+  /** True when nothing stops this account from signing in right now. Missing on an older backend. */
+  login_ready?: boolean
+  /** Why it cannot sign in: codes among inactive, suspended, email_unverified, password_setup_pending, no_active_moderator_membership. */
+  login_blockers?: string[]
+  /** Every shared organization the account moderates or belongs to, any status. */
+  moderator_memberships?: ModeratorMembership[]
+  /** What happened to the last setup / reset e-mail. Never carries a link or a token. */
+  setup_email?: SetupEmail
 }
+
+export interface ModeratorMembership { organization_id: number; organization_name: string; status: string; organization_status: string }
+export interface SetupEmail { status: 'sent' | 'failed' | 'none'; at: string | null; kind: 'account_created' | 'password_reset' | null }
 
 export type AccountType = 'personal' | 'organization'
 
@@ -117,6 +130,6 @@ export function getAdminUserDetail(id: number, signal?: AbortSignal): Promise<Ad
  * E-mail the person a link to choose a new password. Nothing secret comes back: no password, no token.
  * Refused for a suspended or inactive account, and for an administrator account unless the caller is a superuser.
  */
-export function sendAdminPasswordReset(id: number): Promise<{ detail?: string }> {
-  return apiFetch<{ detail?: string }>(`/api/user/admin/users/${id}/password-reset/`, { method: 'POST' })
+export function sendAdminPasswordReset(id: number): Promise<{ detail?: string; email?: string; email_status?: 'sent' }> {
+  return apiFetch<{ detail?: string; email?: string; email_status?: 'sent' }>(`/api/user/admin/users/${id}/password-reset/`, { method: 'POST' })
 }

@@ -119,7 +119,7 @@ export function NewAccountForm({ title, subtitle, roles, organizations = [], org
           <legend className={labelClass}>Password</legend>
           <label className="flex items-start gap-2 text-xs text-ink-soft cursor-pointer">
             <input type="radio" name="password-mode" className="mt-0.5 accent-[#F97316]" checked={passwordMode === 'link'} onChange={() => setPasswordMode('link')} />
-            <span><strong className="text-ink">E-mail them a link to choose their own</strong> (recommended): you never know their password.</span>
+            <span><strong className="text-ink">E-mail them a link to choose their own</strong> (recommended): you never know their password. With no password set here, the person can only sign in after they use that e-mailed link. If this server sends e-mail to the console (local testing), the link appears only in the backend terminal, not in any inbox.</span>
           </label>
           <label className="flex items-start gap-2 text-xs text-ink-soft cursor-pointer">
             <input type="radio" name="password-mode" className="mt-0.5 accent-[#F97316]" checked={passwordMode === 'set'} onChange={() => setPasswordMode('set')} />

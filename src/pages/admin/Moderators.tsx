@@ -10,6 +10,8 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { NewAccountForm, CreatedAccountNotice } from '../../components/admin/NewAccountForm'
 import type { NewAccount } from '../../components/admin/NewAccountForm'
 import { createAdminUser, setAdminUserSuspended } from '../../lib/api/adminUsers'
+import { UserDetailsDialog } from '../../components/admin/UserDetailsDialog'
+import { AccountBadges, ResendSetupLink, SignInLine } from '../../components/admin/AccountHealth'
 import { teamsOf, useAdminOrganizations } from '../../lib/useAdminOrganizations'
 import { USE_API } from '../../lib/api/config'
 import { USERS_PAGE_SIZE, useAdminUserList, type AccountRow } from '../../lib/useAdminUserList'
@@ -26,6 +28,7 @@ export default function Moderators() {
   const [toSuspend, setToSuspend] = useState<AccountRow | null>(null)
   const [reason, setReason] = useState('')
   const [suspendError, setSuspendError] = useState<string | null>(null)
+  const [detailsFor, setDetailsFor] = useState<AccountRow | null>(null)
 
   const [page, setPage] = useState(1)
   const orgs = useAdminOrganizations()
@@ -167,8 +170,14 @@ export default function Moderators() {
                 </div>
               )},
               { key: 'suspended', label: 'Status', render: row => (
-                <div>
-                  <StatusBadge status={row.suspended ? 'error' : 'success'} label={row.suspended ? 'Suspended' : 'Active'} />
+                <div className="max-w-[300px]">
+                  {(row as unknown as AccountRow).health ? (
+                    <>
+                      <AccountBadges health={(row as unknown as AccountRow).health!} />
+                      <SignInLine health={(row as unknown as AccountRow).health!} />
+                      {USE_API && <ResendSetupLink userId={Number(row.id)} email={String(row.email)} health={(row as unknown as AccountRow).health!} onDone={reload} />}
+                    </>
+                  ) : <StatusBadge status={row.suspended ? 'error' : 'success'} label={row.suspended ? 'Suspended' : 'Active'} />}
                   {Boolean(row.suspended) && Boolean(row.suspensionReason) && (
                     <p className="text-[11px] text-ink-faint mt-1 max-w-[220px] truncate" title={String(row.suspensionReason)}>{String(row.suspensionReason)}</p>
                   )}
@@ -182,14 +191,19 @@ export default function Moderators() {
                 <span className="text-sm text-ink-mute">{formatDate(String(row.joinedAt))}</span>
               )},
               { key: 'actions', label: 'Actions', render: row => (
-                <button
-                  type="button"
-                  disabled={busyId === row.id}
-                  onClick={() => toggleSuspended(row as unknown as AccountRow)}
-                  className={`text-xs font-medium hover:underline cursor-pointer disabled:opacity-50 ${row.suspended ? 'text-[#10B981]' : 'text-[#EF4444]'}`}
-                >
-                  {busyId === row.id ? 'Saving…' : row.suspended ? 'Activate' : 'Suspend'}
-                </button>
+                <div className="flex flex-wrap gap-x-3 gap-y-1">
+                  {USE_API && !String(row.id).startsWith('demo-') && (
+                    <button type="button" onClick={() => setDetailsFor(row as unknown as AccountRow)} className="text-xs font-medium text-ink-soft hover:underline cursor-pointer">Details</button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busyId === row.id}
+                    onClick={() => toggleSuspended(row as unknown as AccountRow)}
+                    className={`text-xs font-medium hover:underline cursor-pointer disabled:opacity-50 ${row.suspended ? 'text-[#10B981]' : 'text-[#EF4444]'}`}
+                  >
+                    {busyId === row.id ? 'Saving…' : row.suspended ? 'Activate' : 'Suspend'}
+                  </button>
+                </div>
               )},
             ]}
           />
@@ -207,6 +221,8 @@ export default function Moderators() {
           </div>
         </div>
       )}
+
+      {detailsFor && <UserDetailsDialog userId={Number(detailsFor.id)} name={detailsFor.name} onClose={() => setDetailsFor(null)} />}
 
       {toSuspend && (
         <ConfirmDialog title={`Suspend ${toSuspend.name}?`} confirmLabel="Suspend" busyLabel="Suspending…" danger busy={busyId === toSuspend.id} error={suspendError}

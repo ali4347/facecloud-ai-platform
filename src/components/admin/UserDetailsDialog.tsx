@@ -5,6 +5,8 @@ import { accountTypeLabel, getAdminUserDetail, type AdminUserDetail } from '../.
 import { formatBytes } from '../../lib/imageData'
 import { messageFor } from '../../lib/useApiResource'
 import { formatDate } from '../../lib/utils'
+import { AccountBadges, ResendSetupLink, SignInLine } from './AccountHealth'
+import { hasHealthFields } from '../../lib/accountHealth'
 
 /**
  * One account as the Platform Administrator sees it: personal or organization, every organization it belongs to (its
@@ -31,6 +33,13 @@ export function UserDetailsDialog({ userId, name, onClose }: { userId: number; n
       {!detail && !error && <p className="text-xs text-ink-faint flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" />Loading the account…</p>}
       {detail && (
         <div className="space-y-4 text-xs">
+          {hasHealthFields(detail) && (
+            <div className="space-y-1" data-testid="detail-health">
+              <AccountBadges health={detail} />
+              <SignInLine health={detail} />
+              <ResendSetupLink userId={detail.id} email={detail.email} health={detail} always />
+            </div>
+          )}
           <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div><dt className="text-ink-faint">E-mail</dt><dd className="font-semibold text-ink break-all">{detail.email}</dd></div>
             <div><dt className="text-ink-faint">Account type</dt><dd className="font-semibold text-ink">
