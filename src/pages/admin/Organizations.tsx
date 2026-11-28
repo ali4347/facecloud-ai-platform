@@ -55,7 +55,18 @@ function refusalFor(caught: unknown): string {
 export default function Organizations() {
   const [showPersonal, setShowPersonal] = useState(false)
   // Shared organizations only, unless the administrator asks for the personal workspaces too (every account has one).
-  const state = useAdminOrganizations(showPersonal ? 'all' : 'organization')
+  const state = useAdminOrganizations(showPersonal ? 'all' : 'organization', { fresh: true })
+  const { reload } = state
+  /* An owner accepts their invitation in their own browser, so nothing on this page changes when they do. Coming back to the
+     tab asks the server again (at most every few seconds), so "Waiting for owner" turns into Active without a manual reload. */
+  useEffect(() => {
+    if (!USE_API) return
+    let last = Date.now()
+    const again = () => { if (document.visibilityState === 'visible' && Date.now() - last > 5000) { last = Date.now(); reload() } }
+    document.addEventListener('visibilitychange', again)
+    window.addEventListener('focus', again)
+    return () => { document.removeEventListener('visibilitychange', again); window.removeEventListener('focus', again) }
+  }, [reload])
   const [formOpen, setFormOpen] = useState(false)
   const [name, setName] = useState('')
   const [plan, setPlan] = useState<OrganizationPlan>('free')

@@ -103,6 +103,24 @@ describe('admin Organizations: create from an owner e-mail', () => {
     expect(await screen.findByText(/backend update has to be deployed first/)).toBeTruthy()
   })
 
+  it('always asks for a fresh list, and asks again when the administrator comes back to the tab (owner accepted elsewhere)', async () => {
+    list.mockResolvedValueOnce([org({ id: 7, status: 'pending_owner', owner: null, owner_invitation: invitation() })])
+      .mockResolvedValue([org({ id: 7, status: 'active' })])
+    renderPage()
+    expect(await screen.findByText('Waiting for owner')).toBeTruthy()
+    expect(list).toHaveBeenCalledWith(expect.anything(), 'organization', { fresh: true })
+    const now = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 6000)
+    try {
+      window.dispatchEvent(new Event('focus'))
+      await waitFor(() => expect(screen.queryByText('Waiting for owner')).toBeNull())
+      expect(list).toHaveBeenCalledTimes(2)
+      // A second focus straight away does not ask again.
+      window.dispatchEvent(new Event('focus'))
+      expect(list).toHaveBeenCalledTimes(2)
+    } finally { clock.mockRestore() }
+  })
+
   it('labels a waiting organization, shows the invited address, never offers Activate, and opens its invitation', async () => {
     list.mockResolvedValue([
       org({ id: 7, status: 'pending_owner', owner: null, owner_invitation: invitation() }),
@@ -125,9 +143,9 @@ describe('admin Organizations: create from an owner e-mail', () => {
   it('asks for personal workspaces only when the administrator chooses to see them', async () => {
     list.mockResolvedValue([])
     renderPage()
-    await waitFor(() => expect(list).toHaveBeenCalledWith(expect.anything(), 'organization'))
+    await waitFor(() => expect(list).toHaveBeenCalledWith(expect.anything(), 'organization', { fresh: true }))
     fireEvent.click(screen.getByLabelText('Also show personal workspaces'))
-    await waitFor(() => expect(list).toHaveBeenLastCalledWith(expect.anything(), 'all'))
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith(expect.anything(), 'all', { fresh: true }))
   })
 })
 
