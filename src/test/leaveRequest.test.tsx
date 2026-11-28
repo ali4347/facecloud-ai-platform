@@ -120,10 +120,19 @@ describe('member: Request to Leave Organization', () => {
     expect(await screen.findByText(/Moderator’s reason: “Please finish the event first”/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Request to Leave Organization' })).toBeTruthy()        // may ask again
     first.unmount()
-    getMine.mockResolvedValue(leave({ status: 'approved' }))
+    getMine.mockResolvedValue(leave({ status: 'approved', membership_status: 'suspended' }))
     page(<MemberOrganization />)
     expect(await screen.findByTestId('leave-approved')).toBeTruthy()
     expect(screen.getByText(/Your personal workspace is not affected/)).toBeTruthy()
+  })
+
+  it('after an approved request, once the owner reactivated the member, it is history and not "suspended"', async () => {
+    orgs.mockResolvedValue([myOrg()]); getMine.mockResolvedValue(leave({ status: 'approved', membership_status: 'active', decided_at: '2026-11-28T10:00:00Z' }))
+    page(<MemberOrganization />)
+    expect(await screen.findByTestId('leave-restored')).toBeTruthy()
+    expect(screen.queryByTestId('leave-approved')).toBeNull()
+    expect(screen.queryByText(/access to Event Planners is suspended/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Request to Leave Organization' })).toBeTruthy()
   })
 
   it('turns the API refusals into clear sentences', async () => {
@@ -245,5 +254,33 @@ describe('notifications for the five leave_request_* events', () => {
     for (const type of ['leave_request_submitted', 'leave_request_received', 'leave_request_approved', 'leave_request_denied', 'leave_request_cancelled'])
       expect(notificationKind(type).label).toBe('Leave request')
     expect(notificationKind('something_new').label).toBe('Notice')
+  })
+})
+
+describe('owner: read-only leave requests on the organization page', () => {
+  it('lists every request, a pending one first, with no decision buttons', async () => {
+    const { OwnerLeaveRequests } = await import('../components/organization/OwnerLeaveRequests')
+    list.mockResolvedValue([
+      leave({ id: 1, status: 'denied', decision_reason: 'Finish the album first', submitted_at: '2026-11-28T09:00:00Z' }),
+      leave({ id: 2, status: 'pending', reason: 'Moving teams', submitted_at: '2026-11-27T09:00:00Z' }),
+    ])
+    page(<OwnerLeaveRequests organizationId={3} />)
+    expect(await screen.findByTestId('owner-leave-row-2')).toBeTruthy()
+    const rows = screen.getAllByTestId(/owner-leave-row-/)
+    expect(rows.map(r => r.getAttribute('data-testid'))).toEqual(['owner-leave-row-2', 'owner-leave-row-1'])          // pending first
+    expect(screen.getByText('Pending')).toBeTruthy()
+    expect(screen.getByText(/Finish the album first/)).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(list.mock.calls[0]).toEqual([3, 'all'])
+  })
+  it('says so when nobody asked, and quietly when the list cannot be loaded', async () => {
+    const { OwnerLeaveRequests } = await import('../components/organization/OwnerLeaveRequests')
+    list.mockResolvedValue([])
+    const first = page(<OwnerLeaveRequests organizationId={3} />)
+    expect(await screen.findByText('No member has asked to leave.')).toBeTruthy()
+    first.unmount()
+    list.mockRejectedValue(new ApiError(500, 'boom', {}))
+    page(<OwnerLeaveRequests organizationId={3} />)
+    expect(await screen.findByText(/could not be loaded just now/)).toBeTruthy()
   })
 })

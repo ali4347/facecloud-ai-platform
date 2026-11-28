@@ -23,6 +23,7 @@ vi.mock('../lib/api/organizations', async importOriginal => ({
   listOrgInvitations: async () => [],
   inviteOrgMember: (...a: unknown[]) => invite(...a),
 }))
+vi.mock('../lib/api/leave', async importOriginal => ({ ...(await importOriginal<object>()), listLeaveRequests: async () => [] }))
 vi.mock('../lib/api/moderatorConsole', async importOriginal => ({
   ...(await importOriginal<object>()),
   listOrgAuditPage: async () => ({ results: [], next: null }),

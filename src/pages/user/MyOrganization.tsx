@@ -16,6 +16,7 @@ import { getSession } from '../../lib/session'
 import { useOwnedOrganizations } from '../../lib/useOwnedOrganizations'
 import { messageFor } from '../../lib/useApiResource'
 import { planAwareMessage, seatSummary, userSeats } from '../../lib/seats'
+import { OwnerLeaveRequests } from '../../components/organization/OwnerLeaveRequests'
 import { formatDate, formatDateTime } from '../../lib/utils'
 
 const labelClass = 'text-[10px] font-bold uppercase tracking-widest text-ink-faint'
@@ -266,6 +267,8 @@ export default function MyOrganization() {
           </ul>
         </ChartCard>
       )}
+
+      {id !== null && <OwnerLeaveRequests organizationId={id} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ChartCard title="Organization settings" subtitle="Who sees what inside your organization">

@@ -84,7 +84,11 @@ export function LeaveRequestCard({ organizationId, organizationName, onAccessEnd
         </div>
       )}
 
-      {!pending && request?.status === 'approved' && (
+      {!pending && request?.status === 'approved' && request.membership_status === 'active' && (
+        <p className="text-xs text-ink-faint" data-testid="leave-restored">An earlier leave request was approved{request.decided_at ? ` on ${formatDateTime(request.decided_at)}` : ''}, and your access has since been restored.</p>
+      )}
+
+      {!pending && request?.status === 'approved' && request.membership_status !== 'active' && (
         <div className="rounded-2xl border border-[#10B981]/25 bg-[#10B981]/10 p-4 space-y-1" data-testid="leave-approved">
           <p className="text-sm font-semibold text-[#10B981] flex items-center gap-2"><CheckCircle className="w-4 h-4" />Your request was approved</p>
           <p className="text-xs text-ink-soft">Your access to {organizationName} is suspended. Your personal workspace is not affected.</p>
