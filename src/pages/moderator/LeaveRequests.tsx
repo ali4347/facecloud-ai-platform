@@ -83,7 +83,7 @@ function LeaveRequestsLive() {
               {requests.map(request => (
                 <tr key={request.id} data-testid={`leave-row-${request.id}`}>
                   <td className="text-sm font-semibold text-ink">{request.member.full_name || request.member.username}<span className="block text-[10px] font-normal text-ink-faint">@{request.member.username}</span></td>
-                  <td className="text-xs text-ink-soft break-all">{request.member.email}</td>
+                  <td className="text-xs text-ink-soft whitespace-nowrap">{request.member.email}</td>
                   <td className="text-xs text-ink-soft">{request.organization_name}</td>
                   <td className="text-xs text-ink-soft whitespace-nowrap">{formatDateTime(request.submitted_at)}</td>
                   <td className="text-xs text-ink-mute max-w-[16rem]">{request.reason ? `“${request.reason}”` : '—'}</td>
