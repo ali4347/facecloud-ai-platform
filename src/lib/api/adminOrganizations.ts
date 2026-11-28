@@ -51,11 +51,13 @@ const kept = new Map<string, { who: string; at: number; changes: number; rows: A
  * The organizations as the administrator sees them. `kind` is `organization` (shared organizations only: what the
  * screens need; every account's private workspace is also an organization row, so `all` grows with every sign-up),
  * `personal` or `all`. A backend older than PR #176 ignores `kind`, so the rows are narrowed here as well.
+ * `fresh` always asks the server (the Organizations screen): a change made elsewhere, such as an owner accepting their
+ * invitation in their own browser, does not move this page's change counter, so a kept list would still say "Waiting for owner".
  */
-export async function listAdminOrganizations(signal?: AbortSignal, kind: 'organization' | 'personal' | 'all' = 'all'): Promise<AdminOrganization[]> {
+export async function listAdminOrganizations(signal?: AbortSignal, kind: 'organization' | 'personal' | 'all' = 'all', options: { fresh?: boolean } = {}): Promise<AdminOrganization[]> {
   const who = getSession()?.email ?? ''
   const hit = kept.get(kind)
-  if (hit && hit.who === who && hit.changes === changesSoFar() && Date.now() - hit.at < KEEP_MS) return hit.rows
+  if (!options.fresh && hit && hit.who === who && hit.changes === changesSoFar() && Date.now() - hit.at < KEEP_MS) return hit.rows
   const changesBefore = changesSoFar() // counted before asking, so a change made while waiting still makes this answer stale
   const data = await apiFetch<AdminOrganization[] | { results: AdminOrganization[] }>(`/api/organizations/admin/${kind === 'all' ? '' : `?kind=${kind}`}`, { signal })
   const all = Array.isArray(data) ? data : data.results ?? []

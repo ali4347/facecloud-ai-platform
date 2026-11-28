@@ -11,10 +11,11 @@ const demoOrganizations = (): AdminOrganization[] => [
 /**
  * The organizations for the admin screens (the demo build has two sample ones). Shared organizations only by default:
  * every account's private workspace is also an organization row, and the screens that place moderators or invitations
- * never want those. The Organizations screen asks for `all` when the administrator chooses to see personal workspaces too.
+ * never want those. The Organizations screen asks for `all` when the administrator chooses to see personal workspaces too,
+ * and `fresh` (never the minute-long kept list) because it shows each organization's status.
  */
-export function useAdminOrganizations(kind: 'organization' | 'all' = 'organization'): AsyncState<AdminOrganization[]> {
-  return useApiResource(signal => listAdminOrganizations(signal, kind), demoOrganizations, [kind])
+export function useAdminOrganizations(kind: 'organization' | 'all' = 'organization', { fresh = false }: { fresh?: boolean } = {}): AsyncState<AdminOrganization[]> {
+  return useApiResource(signal => listAdminOrganizations(signal, kind, { fresh }), demoOrganizations, [kind, fresh])
 }
 
 /** The teams a moderator can be placed in: shared (not personal) and active (not suspended, not waiting for its owner). */
