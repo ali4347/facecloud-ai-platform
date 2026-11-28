@@ -80,25 +80,32 @@ async function refreshAccessToken(): Promise<RefreshOutcome> {
   if (refreshInFlight) return refreshInFlight
 
   refreshInFlight = (async (): Promise<RefreshOutcome> => {
-    const refresh = getRefreshToken()
+    let refresh = getRefreshToken()
     if (!refresh) return 'invalid'
     try {
-      const response = await fetch(`${API_URL}/api/auth/refresh/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh }),
-      })
-      if (!response.ok) {
-        // A server error says nothing about the token, so it is kept for the next try.
-        if (response.status >= 500) return 'unavailable'
-        clearTokens()
-        return 'invalid'
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const response = await fetch(`${API_URL}/api/auth/refresh/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh }),
+        })
+        if (!response.ok) {
+          // A server error says nothing about the token, so it is kept for the next try.
+          if (response.status >= 500) return 'unavailable'
+          /* Another tab of this portal may have spent the same token a moment earlier and stored the new one.
+             That newer token is still good: use it, and never wipe it (wiping it signed out every tab). */
+          const stored = getRefreshToken()
+          if (stored && stored !== refresh) { refresh = stored; continue }
+          clearTokens()
+          return 'invalid'
+        }
+        const data = await response.json()
+        setAccessToken(data.access ?? null)
+        // The response carries a new refresh token; the old one is now dead.
+        if (data.refresh) setRefreshToken(data.refresh)
+        return data.access ? 'ok' : 'invalid'
       }
-      const data = await response.json()
-      setAccessToken(data.access ?? null)
-      // The response carries a new refresh token; the old one is now dead.
-      if (data.refresh) setRefreshToken(data.refresh)
-      return data.access ? 'ok' : 'invalid'
+      return 'invalid'
     } catch {
       return 'unavailable'
     } finally {
