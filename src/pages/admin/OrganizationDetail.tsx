@@ -22,13 +22,14 @@ function statusBadge(status: string) {
   return <StatusBadge status="warning" label="Suspended" />
 }
 
-/** The moderators of this organization, from the administrator's own account list (the members list belongs to the organization's staff). */
+/** The moderators of this organization, from the administrator's own account list by their moderator memberships (the members list belongs to the organization's staff). */
 async function moderatorsOf(organizationId: number, signal: AbortSignal): Promise<{ rows: AdminUser[]; reported: boolean }> {
   const rows: AdminUser[] = []
   let reported = false
   let anyModerator = false
   for (let page = 1; page <= PAGES_TO_READ; page++) {
-    const answer = await listAdminUsersPage({ role: 'moderator', page, pageSize: 100 }, signal)
+    // Not filtered by account role: a moderator who joined by the owner's invitation keeps the account role "user"; the organization membership is what makes them one.
+    const answer = await listAdminUsersPage({ page, pageSize: 100 }, signal)
     for (const user of answer.results) {
       anyModerator = true
       if (user.moderator_memberships !== undefined) reported = true
@@ -119,8 +120,8 @@ export default function OrganizationDetail() {
                           return (
                             <tr key={user.id} data-testid={`org-detail-mod-${user.id}`}>
                               <td className="text-sm text-ink"><span className="font-semibold">{user.username}</span><span className="block text-xs text-ink-mute break-all">{user.email}</span>
-                                {here && <span className="block text-[10px] text-ink-faint capitalize">Membership here: {here.status}</span>}</td>
-                              <td className="max-w-[320px]"><AccountBadges health={user} /><SignInLine health={user} /><ResendSetupLink userId={user.id} email={user.email} health={user} onDone={staff.reload} /></td>
+                                {here && <span className="block text-[10px] text-ink-faint">Membership here: {here.status}</span>}</td>
+                              <td className="max-w-[320px]"><AccountBadges health={user} /><SignInLine health={user} /><ResendSetupLink userId={user.id} email={user.email} health={user} /></td>
                             </tr>
                           )
                         })}

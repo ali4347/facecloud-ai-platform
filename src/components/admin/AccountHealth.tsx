@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Send } from 'lucide-react'
 import { StatusBadge } from '../ui/StatusBadge'
 import { sendAdminPasswordReset } from '../../lib/api/adminUsers'
-import { accountBadges, canResendSetupLink, resendFailed, resendSucceeded, signInSummary, type HealthInput } from '../../lib/accountHealth'
+import { accountBadges, canResendSetupLink, moderatorPortalNote, resendFailed, resendSucceeded, signInSummary, type HealthInput } from '../../lib/accountHealth'
 
 /** The separate facts about one account as distinct badges (a single "Active" hid that a person could not sign in). */
 export function AccountBadges({ health, only }: { health: HealthInput; only?: string[] }) {
@@ -15,11 +15,15 @@ export function AccountBadges({ health, only }: { health: HealthInput; only?: st
 }
 
 /** "Ready to sign in" or "Cannot sign in yet: reasons". Nothing at all from an older backend. */
-export function SignInLine({ health }: { health: Pick<HealthInput, 'login_ready' | 'login_blockers'> }) {
+export function SignInLine({ health }: { health: Pick<HealthInput, 'login_ready' | 'login_blockers'> & Partial<Pick<HealthInput, 'moderator_memberships'>> }) {
   const summary = signInSummary(health)
   if (!summary) return null
+  const portal = moderatorPortalNote(health)
   return (
-    <p data-testid="signin-summary" className={`text-[11px] font-semibold mt-1 ${summary.ready ? 'text-[#34D399]' : 'text-[#FCD34D]'}`}>{summary.text}</p>
+    <>
+      <p data-testid="signin-summary" className={`text-[11px] font-semibold mt-1 ${summary.ready ? 'text-[#34D399]' : 'text-[#FCD34D]'}`}>{summary.text}</p>
+      {portal && <p data-testid="moderator-portal-note" className="text-[11px] font-semibold text-[#FCD34D]">{portal}</p>}
+    </>
   )
 }
 
@@ -28,7 +32,9 @@ export function SignInLine({ health }: { health: Pick<HealthInput, 'login_ready'
  * or the last setup e-mail did not go out, or when the administrator asks (`always`). The answer never contains the link: it only says sent or failed.
  */
 export function ResendSetupLink({ userId, email, health, always = false, onDone }: {
-  userId: number; email: string; health: HealthInput; always?: boolean; onDone?: () => void
+  userId: number; email: string; health: HealthInput; always?: boolean
+  /** Told the sentence after a successful send (the list is usually re-read then, which would drop this row's own message). */
+  onDone?: (message: string) => void
 }) {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ text: string; bad?: boolean } | null>(null)
@@ -36,7 +42,7 @@ export function ResendSetupLink({ userId, email, health, always = false, onDone 
   if (!offered && !result) return null
   const send = async () => {
     setBusy(true); setResult(null)
-    try { const answer = await sendAdminPasswordReset(userId); setResult({ text: resendSucceeded(answer, email) }); onDone?.() }
+    try { const answer = await sendAdminPasswordReset(userId); const text = resendSucceeded(answer, email); setResult({ text }); onDone?.(text) }
     catch (caught) { setResult({ text: resendFailed(caught), bad: true }) } finally { setBusy(false) }
   }
   return (

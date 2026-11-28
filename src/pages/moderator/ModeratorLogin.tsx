@@ -102,7 +102,7 @@ export default function ModeratorLogin() {
               }}
             >
               {error}
-              <SigninHostNote />
+              <SigninHostNote error={error} />
             </div>
           )}
 

@@ -24,7 +24,7 @@ import Login from '../pages/Login'
 import ModeratorLogin from '../pages/moderator/ModeratorLogin'
 import AdminLogin from '../pages/admin/AdminLogin'
 import { UserDetailsDialog } from '../components/admin/UserDetailsDialog'
-import { accountBadges, canResendSetupLink, hasHealthFields, membershipState, resendFailed, signInSummary } from '../lib/accountHealth'
+import { accountBadges, canResendSetupLink, hasHealthFields, membershipState, moderatorPortalNote, resendFailed, signInSummary } from '../lib/accountHealth'
 import { signinHostNote } from '../lib/signinHost'
 
 const base = (id: number, over: Partial<AdminUser> = {}): AdminUser => ({
@@ -65,11 +65,20 @@ describe('account health helpers', () => {
   })
   it('offers a resend only when it is needed and the server would accept it', () => {
     expect(canResendSetupLink({ is_active: true, is_suspended: false, password_setup_pending: true, setup_email: { status: 'sent', at: null, kind: null } })).toBe(true)
-    expect(canResendSetupLink({ is_active: true, is_suspended: false, password_setup_pending: false, setup_email: { status: 'failed', at: null, kind: null } })).toBe(true)
+    expect(canResendSetupLink({ is_active: true, is_suspended: false, setup_email: { status: 'failed', at: null, kind: null } })).toBe(true)
+    expect(canResendSetupLink({ is_active: true, is_suspended: false, password_setup_pending: false, setup_email: { status: 'failed', at: null, kind: null } })).toBe(false)      // they chose a password since
     expect(canResendSetupLink({ is_active: true, is_suspended: false, password_setup_pending: false, setup_email: { status: 'sent', at: null, kind: null } })).toBe(false)
     expect(canResendSetupLink({ is_active: true, is_suspended: false, password_setup_pending: false, setup_email: { status: 'none', at: null, kind: null } })).toBe(false)      // chose their own password
     expect(canResendSetupLink({ is_active: true, is_suspended: true, password_setup_pending: true })).toBe(false)
     expect(canResendSetupLink({ is_active: true, is_suspended: false })).toBe(false)           // an older backend
+  })
+  it('says when an account may sign in but the moderator portal refuses it', () => {
+    const suspended = [{ organization_id: 1, organization_name: 'A', status: 'suspended', organization_status: 'active' }]
+    expect(moderatorPortalNote({ login_ready: true, moderator_memberships: suspended })).toMatch(/Moderator sign-in is refused/)
+    expect(moderatorPortalNote({ login_ready: true, moderator_memberships: [{ ...suspended[0], status: 'active' }] })).toBeNull()
+    expect(moderatorPortalNote({ login_ready: true, moderator_memberships: [] })).toBeNull()
+    expect(moderatorPortalNote({ login_ready: false, moderator_memberships: suspended })).toBeNull()          // the blockers already say why
+    expect(moderatorPortalNote({})).toBeNull()
   })
   it('detects an older backend and words a failed e-mail', () => {
     expect(hasHealthFields(base(1))).toBe(false); expect(hasHealthFields(pendingMod())).toBe(true)
@@ -86,7 +95,8 @@ describe('admin Users: distinct badges, sign-in summary, Resend setup link', () 
     expect(within(row).getByText('Account Active')).toBeTruthy(); expect(within(row).getByText('Password setup pending')).toBeTruthy()
     expect(within(row).getByTestId('signin-summary').textContent).toMatch(/^Cannot sign in yet: the person has not chosen a password yet/)
     fireEvent.click(within(row).getByRole('button', { name: 'Resend setup link' }))
-    expect((await within(row).findByTestId('resend-result-7', {}, { timeout: 4000 })).textContent).toMatch(/A setup link was sent to mod7@example.com/)
+    // the list is re-read after a send, so the sentence lives in the page notice (it would vanish with the row)
+    await waitFor(() => expect(screen.getAllByRole('status').some(el => /A setup link was sent to mod7@example.com/.test(el.textContent ?? ''))).toBe(true), { timeout: 4000 })
     expect(reset).toHaveBeenCalledWith(7)
     expect(document.body.textContent).not.toMatch(/https?:\/\/\S*(token|invitations|reset)/i)
     const ready = (await screen.findByText('mod8@example.com')).closest('tr') as HTMLElement
@@ -159,6 +169,16 @@ describe('sign-in screens: which server am I talking to', () => {
       expect((await screen.findByTestId('signin-host-note')).textContent).toBe('Signing in against 127.0.0.1:8000. An account created on another server (for example the live site) does not exist here.')
     })
   }
+  it('does not say "account on another server" when the refusal proves the account exists here', async () => {
+    signIn.mockRejectedValue(new ApiError(403, 'This account does not have moderator access.', { detail: 'This account does not have moderator access.' }))
+    at(<ModeratorLogin />)
+    fireEvent.change(document.getElementById('signin-email') as HTMLInputElement, { target: { value: 'pat@example.test' } })
+    fireEvent.change(document.getElementById('signin-password') as HTMLInputElement, { target: { value: 'whatever-123' } })
+    fireEvent.submit((document.getElementById('signin-email') as HTMLInputElement).closest('form') as HTMLFormElement)
+    expect(await screen.findByText(/does not have moderator access/)).toBeTruthy()
+    expect(screen.queryByTestId('signin-host-note')).toBeNull()
+  })
+
   it('shows no host line before any error', () => {
     at(<Login />)
     expect(screen.queryByTestId('signin-host-note')).toBeNull()

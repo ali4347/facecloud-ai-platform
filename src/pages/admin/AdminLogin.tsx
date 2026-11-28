@@ -102,7 +102,7 @@ export default function AdminLogin() {
               }}
             >
               {error}
-              <SigninHostNote />
+              <SigninHostNote error={error} />
             </div>
           )}
 

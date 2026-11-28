@@ -234,7 +234,7 @@ export default function UsersPage() {
                     <div className="max-w-[300px]">
                       <AccountBadges health={health} />
                       <SignInLine health={health} />
-                      {USE_API && <ResendSetupLink userId={Number(row.id)} email={String(row.email)} health={health} onDone={reload} />}
+                      {USE_API && <ResendSetupLink userId={Number(row.id)} email={String(row.email)} health={health} onDone={message => { setOkNotice(message); reload() }} />}
                     </div>
                   )
                 }},

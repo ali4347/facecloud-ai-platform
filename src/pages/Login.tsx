@@ -137,7 +137,7 @@ export default function Login() {
               }}
             >
               {error}
-              <SigninHostNote />
+              <SigninHostNote error={error} />
             </div>
           )}
 

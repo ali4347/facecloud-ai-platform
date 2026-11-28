@@ -60,7 +60,7 @@ export function signInSummary(user: Pick<AdminUser, 'login_ready' | 'login_block
 export function canResendSetupLink(user: Pick<AdminUser, 'is_active' | 'is_suspended' | 'password_setup_pending' | 'setup_email'>): boolean {
   if (user.is_suspended || !user.is_active) return false
   // A person who chose their own password (self sign-up) has "no setup e-mail" and needs none; only a failed one, or a pending password, calls for a resend.
-  return user.password_setup_pending === true || user.setup_email?.status === 'failed'
+  return user.password_setup_pending === true || (user.setup_email?.status === 'failed' && user.password_setup_pending !== false)      // a failed e-mail no longer matters once they chose a password
 }
 
 /** What the answer of POST …/password-reset/ means for the administrator (never a link or a token). */
@@ -78,4 +78,15 @@ export function resendFailed(caught: unknown): string {
 export function hasHealthFields(user: Partial<HealthInput>): boolean {
   return user.password_setup_pending !== undefined || user.login_ready !== undefined || user.login_blockers !== undefined
     || user.moderator_memberships !== undefined || user.setup_email !== undefined
+}
+
+/**
+ * An account that signs in to the ordinary portal can still be refused by the moderator portal: its moderator memberships are all suspended
+ * (or in a suspended organization). The backend's `login_ready` speaks for the ordinary sign-in, so this says the other half. `null` when it does not apply.
+ */
+export function moderatorPortalNote(user: Pick<AdminUser, 'login_ready' | 'moderator_memberships'>): string | null {
+  const memberships = user.moderator_memberships
+  if (user.login_ready !== true || !memberships || memberships.length === 0) return null
+  if (memberships.some(m => m.status === 'active' && m.organization_status === 'active')) return null
+  return 'Moderator sign-in is refused: no active moderator membership in an active organization.'
 }

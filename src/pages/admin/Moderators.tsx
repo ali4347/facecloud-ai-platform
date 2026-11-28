@@ -25,6 +25,7 @@ export default function Moderators() {
   const [demoSuspended, setDemoSuspended] = useState<Record<string, boolean>>({})
   const [busyId, setBusyId] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [okNotice, setOkNotice] = useState<string | null>(null)
   const [toSuspend, setToSuspend] = useState<AccountRow | null>(null)
   const [reason, setReason] = useState('')
   const [suspendError, setSuspendError] = useState<string | null>(null)
@@ -112,6 +113,10 @@ export default function Moderators() {
         </div>
       )}
 
+      {okNotice && (
+        <div role="status" className="p-3 rounded-2xl text-xs bg-[#10B981]/10 border border-[#10B981]/25 text-[#10B981]">{okNotice}</div>
+      )}
+
       {justCreated && <CreatedAccountNotice account={justCreated} demo={!USE_API} onDismiss={() => setJustCreated(null)} />}
 
       {formOpen && (
@@ -175,7 +180,7 @@ export default function Moderators() {
                     <>
                       <AccountBadges health={(row as unknown as AccountRow).health!} />
                       <SignInLine health={(row as unknown as AccountRow).health!} />
-                      {USE_API && <ResendSetupLink userId={Number(row.id)} email={String(row.email)} health={(row as unknown as AccountRow).health!} onDone={reload} />}
+                      {USE_API && <ResendSetupLink userId={Number(row.id)} email={String(row.email)} health={(row as unknown as AccountRow).health!} onDone={message => { setOkNotice(message); reload() }} />}
                     </>
                   ) : <StatusBadge status={row.suspended ? 'error' : 'success'} label={row.suspended ? 'Suspended' : 'Active'} />}
                   {Boolean(row.suspended) && Boolean(row.suspensionReason) && (

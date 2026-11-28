@@ -163,6 +163,7 @@ describe('admin: Manage organization (read-only)', () => {
     expect(screen.getByTestId('org-detail-people').textContent).toMatch(/4 in the organization/)
     expect(screen.getByText(/Required: a moderator approves each download/)).toBeTruthy()
     expect(await screen.findByTestId('org-detail-mod-11')).toBeTruthy(); expect(screen.getByTestId('org-detail-mod-12')).toBeTruthy()
+    expect(listUsers.mock.calls[0][0]).not.toHaveProperty('role')                 // an invited moderator keeps the account role "user"
     expect(screen.queryByTestId('org-detail-mod-13')).toBeNull()                  // another organization’s moderator
     expect(within(screen.getByTestId('org-detail-mod-12')).getByTestId('signin-summary').textContent).toMatch(/Cannot sign in yet/)
     expect(within(screen.getByTestId('org-detail-mod-11')).getByTestId('signin-summary').textContent).toBe('Ready to sign in')
