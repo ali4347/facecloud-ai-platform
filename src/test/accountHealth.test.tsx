@@ -72,13 +72,14 @@ describe('account health helpers', () => {
     expect(canResendSetupLink({ is_active: true, is_suspended: true, password_setup_pending: true })).toBe(false)
     expect(canResendSetupLink({ is_active: true, is_suspended: false })).toBe(false)           // an older backend
   })
-  it('says when an account may sign in but the moderator portal refuses it', () => {
+  it('says the moderator portal refuses only when the backend says moderator_portal_ready === false', () => {
     const suspended = [{ organization_id: 1, organization_name: 'A', status: 'suspended', organization_status: 'active' }]
-    expect(moderatorPortalNote({ login_ready: true, moderator_memberships: suspended })).toMatch(/Moderator sign-in is refused/)
-    expect(moderatorPortalNote({ login_ready: true, moderator_memberships: [{ ...suspended[0], status: 'active' }] })).toBeNull()
-    expect(moderatorPortalNote({ login_ready: true, moderator_memberships: [] })).toBeNull()
-    expect(moderatorPortalNote({ login_ready: false, moderator_memberships: suspended })).toBeNull()          // the blockers already say why
-    expect(moderatorPortalNote({})).toBeNull()
+    expect(moderatorPortalNote({ moderator_portal_ready: false })).toMatch(/Moderator sign-in is refused/)
+    expect(moderatorPortalNote({ moderator_portal_ready: true })).toBeNull()
+    expect(moderatorPortalNote({ moderator_portal_ready: null })).toBeNull()                // moderates nothing
+    expect(moderatorPortalNote({})).toBeNull()                                              // older backend: nothing guessed from the memberships
+    expect(moderatorPortalNote({ login_ready: true, moderator_memberships: suspended } as never)).toBeNull()
+    expect(hasHealthFields({ moderator_portal_ready: false } as never)).toBe(true)
   })
   it('detects an older backend and words a failed e-mail', () => {
     expect(hasHealthFields(base(1))).toBe(false); expect(hasHealthFields(pendingMod())).toBe(true)
@@ -141,6 +142,17 @@ describe('admin Moderators and the details dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Resend setup link' }))
     await waitFor(() => expect(reset).toHaveBeenCalledWith(9))
     expect(await screen.findByText(/A setup link was sent to mod9@example.com/)).toBeTruthy()
+  })
+  it('the Users row adds the moderator-portal line from moderator_portal_ready', async () => {
+    listPage.mockResolvedValue(page([base(21, { role: 'user', login_ready: true, login_blockers: [], password_setup_pending: false, moderator_portal_ready: false,
+      moderator_memberships: [{ organization_id: 3, organization_name: 'Event Planners', status: 'suspended', organization_status: 'active' }] }),
+      base(22, { login_ready: true, login_blockers: [], moderator_portal_ready: true })]))
+    at(<UsersPage />)
+    const row = (await screen.findByText('mod21@example.com', {}, { timeout: 4000 })).closest('tr') as HTMLElement
+    expect(within(row).getByTestId('signin-summary').textContent).toBe('Ready to sign in')
+    expect(within(row).getByTestId('moderator-portal-note').textContent).toMatch(/Moderator sign-in is refused/)
+    const ok = (await screen.findByText('mod22@example.com')).closest('tr') as HTMLElement
+    expect(within(ok).queryByTestId('moderator-portal-note')).toBeNull()
   })
   it('the details dialog of an older backend shows no health block', async () => {
     detail.mockResolvedValue(base(9))

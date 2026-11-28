@@ -62,7 +62,7 @@ export function useAdminUserList(search: string, page: number, role?: Role, acco
           health: hasHealthFields(u) ? {
             role: u.role, is_active: u.is_active, is_suspended: u.is_suspended, is_email_verified: u.is_email_verified,
             password_setup_pending: u.password_setup_pending, login_ready: u.login_ready, login_blockers: u.login_blockers,
-            moderator_memberships: u.moderator_memberships, setup_email: u.setup_email,
+            moderator_memberships: u.moderator_memberships, setup_email: u.setup_email, moderator_portal_ready: u.moderator_portal_ready,
           } : undefined,
         })),
       }

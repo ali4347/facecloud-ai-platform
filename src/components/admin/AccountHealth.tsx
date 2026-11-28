@@ -15,7 +15,7 @@ export function AccountBadges({ health, only }: { health: HealthInput; only?: st
 }
 
 /** "Ready to sign in" or "Cannot sign in yet: reasons". Nothing at all from an older backend. */
-export function SignInLine({ health }: { health: Pick<HealthInput, 'login_ready' | 'login_blockers'> & Partial<Pick<HealthInput, 'moderator_memberships'>> }) {
+export function SignInLine({ health }: { health: Pick<HealthInput, 'login_ready' | 'login_blockers'> & Partial<Pick<HealthInput, 'moderator_portal_ready'>> }) {
   const summary = signInSummary(health)
   if (!summary) return null
   const portal = moderatorPortalNote(health)

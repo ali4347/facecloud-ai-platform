@@ -14,7 +14,7 @@ export const BLOCKER_WORDS: Record<string, string> = {
 }
 
 /** The fields the badges need (an AdminUser, or the same names from a list row). */
-export type HealthInput = Pick<AdminUser, 'role' | 'is_active' | 'is_suspended' | 'is_email_verified' | 'password_setup_pending' | 'login_ready' | 'login_blockers' | 'moderator_memberships' | 'setup_email'>
+export type HealthInput = Pick<AdminUser, 'role' | 'is_active' | 'is_suspended' | 'is_email_verified' | 'password_setup_pending' | 'login_ready' | 'login_blockers' | 'moderator_memberships' | 'setup_email' | 'moderator_portal_ready'>
 
 /** Active / Suspended / None for the organizations this account moderates (any status). `null` when the backend does not report memberships. */
 export function membershipState(memberships: ModeratorMembership[] | undefined): { label: string; tone: BadgeTone; title: string } | null {
@@ -77,16 +77,13 @@ export function resendFailed(caught: unknown): string {
 /** True when the backend reports at least one of the new sign-in fields (an older backend sends none, and the screens then look as before). */
 export function hasHealthFields(user: Partial<HealthInput>): boolean {
   return user.password_setup_pending !== undefined || user.login_ready !== undefined || user.login_blockers !== undefined
-    || user.moderator_memberships !== undefined || user.setup_email !== undefined
+    || user.moderator_memberships !== undefined || user.setup_email !== undefined || user.moderator_portal_ready !== undefined
 }
 
 /**
- * An account that signs in to the ordinary portal can still be refused by the moderator portal: its moderator memberships are all suspended
- * (or in a suspended organization). The backend's `login_ready` speaks for the ordinary sign-in, so this says the other half. `null` when it does not apply.
+ * An account that signs in to the ordinary portal can still be refused by the moderator portal (every moderator membership, or the organization,
+ * suspended). The backend says so in `moderator_portal_ready` (false); absent or null (older backend, or the person moderates nothing): nothing is said.
  */
-export function moderatorPortalNote(user: Pick<AdminUser, 'login_ready' | 'moderator_memberships'>): string | null {
-  const memberships = user.moderator_memberships
-  if (user.login_ready !== true || !memberships || memberships.length === 0) return null
-  if (memberships.some(m => m.status === 'active' && m.organization_status === 'active')) return null
-  return 'Moderator sign-in is refused: no active moderator membership in an active organization.'
+export function moderatorPortalNote(user: Pick<AdminUser, 'moderator_portal_ready'>): string | null {
+  return user.moderator_portal_ready === false ? 'Moderator sign-in is refused: no active moderator membership in an active organization.' : null
 }

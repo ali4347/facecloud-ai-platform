@@ -33,6 +33,8 @@ export interface AdminUser {
   moderator_memberships?: ModeratorMembership[]
   /** What happened to the last setup / reset e-mail. Never carries a link or a token. */
   setup_email?: SetupEmail
+  /** Moderator portal: null = moderates nothing; false = may sign in but the moderator portal would refuse (memberships or organization suspended); true = ready. Missing on an older backend. */
+  moderator_portal_ready?: boolean | null
 }
 
 export interface ModeratorMembership { organization_id: number; organization_name: string; status: string; organization_status: string }
