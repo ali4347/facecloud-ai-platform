@@ -16,7 +16,10 @@ import { getSession } from '../../lib/session'
 import { useOwnedOrganizations } from '../../lib/useOwnedOrganizations'
 import { messageFor } from '../../lib/useApiResource'
 import { planAwareMessage, seatSummary, userSeats } from '../../lib/seats'
+import { emailNotSent, inviteOutcome } from '../../lib/invitationEmail'
 import { OwnerLeaveRequests } from '../../components/organization/OwnerLeaveRequests'
+import { OwnerDownloadRequests } from '../../components/organization/OwnerDownloadRequests'
+import { OrganizationSectionBar } from '../../components/organization/OrganizationSectionBar'
 import { formatDate, formatDateTime } from '../../lib/utils'
 
 const labelClass = 'text-[10px] font-bold uppercase tracking-widest text-ink-faint'
@@ -63,17 +66,18 @@ export default function MyOrganization() {
   // A suspended organization answers every request with a refusal, so nothing is asked of it; the banner says why.
   useEffect(() => { if (id !== null && !suspended) void load(id) }, [id, load, suspended])
 
-  const act = async (key: string, work: () => Promise<unknown>, done: string) => {
+  const act = async (key: string, work: () => Promise<unknown>, done: string | ((result: unknown) => { text: string; bad: boolean })) => {
     if (id === null) return false
     setBusy(key)
-    try { await work(); say(done); await load(id); return true } catch (caught) { say(planAwareMessage(caught, messageFor), true); return false } finally { setBusy(null) }
+    try { const result = await work(); if (typeof done === 'function') { const o = done(result); say(o.text, o.bad) } else say(done); await load(id); return true } catch (caught) { say(planAwareMessage(caught, messageFor), true); return false } finally { setBusy(null) }
   }
 
   const invite = async (e: React.FormEvent) => {
     e.preventDefault()
     if (id === null) return
     // A refused invitation (plan full, address already invited…) keeps what was typed, so it can be corrected instead of typed again.
-    if (await act('invite', () => inviteOrgMember(id, inviteEmail.trim(), inviteRole), `Invitation sent to ${inviteEmail.trim()}.`)) setInviteEmail('')
+    const sentTo = inviteEmail.trim()
+    if (await act('invite', () => inviteOrgMember(id, sentTo, inviteRole), result => inviteOutcome(result as OrgInvitation, sentTo))) setInviteEmail('')
   }
 
   const loadOlder = async () => {
@@ -177,8 +181,10 @@ export default function MyOrganization() {
         </div>
       )}
 
+      {!suspended && <OrganizationSectionBar role="owner" organizationId={id} name={displayName(detail ?? org)} plan={detail?.plan ?? org.plan} usage={detail?.usage} limits={detail?.limits} />}
+
       {!suspended && (
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div id="org-overview" className="grid grid-cols-2 lg:grid-cols-5 gap-4 scroll-mt-24">
         {[
           { label: 'People', value: String(detail?.member_count ?? counts.members), icon: Users },
           { label: 'Moderators', value: seatText('moderators'), icon: ShieldAlert },
@@ -186,7 +192,7 @@ export default function MyOrganization() {
           { label: 'Waiting to join', value: String(invites.length), icon: Mail },
           { label: 'Plan', value: org.plan.charAt(0).toUpperCase() + org.plan.slice(1), note: seatSummary(detail?.usage, detail?.limits), icon: Building2 },
         ].map(card => (
-          <div key={card.label} className="fc-card p-5 flex items-center justify-between">
+          <div key={card.label} id={card.label === 'Plan' ? 'org-capacity' : undefined} className="fc-card p-5 flex items-center justify-between scroll-mt-24">
             <div><span className={labelClass}>{card.label}</span><p className="text-xl font-bold text-ink mt-1">{card.value}</p>{'note' in card && card.note && <p data-testid="plan-seats" className={`text-[11px] mt-0.5 ${userSeats(detail?.usage, detail?.limits)?.full ? 'text-[#F59E0B]' : 'text-ink-faint'}`}>{card.note}</p>}</div>
             <card.icon className="w-5 h-5 text-accent" />
           </div>
@@ -215,6 +221,7 @@ export default function MyOrganization() {
         )}
       </ChartCard>
 
+      <div id="org-people" className="scroll-mt-24">
       <ChartCard title="People" subtitle="Everyone in the organization">
         {loading && members.length === 0 ? <div className="py-8 text-center"><Loader2 className="w-5 h-5 mx-auto animate-spin text-ink-faint" /></div> : (
           <div className="overflow-x-auto">
@@ -251,15 +258,17 @@ export default function MyOrganization() {
           </div>
         )}
       </ChartCard>
+      </div>
 
       {invites.length > 0 && (
         <ChartCard title="Waiting to join" subtitle="Invitations that have not been accepted yet">
           <ul className="divide-y divide-line">
             {invites.map(i => (
               <li key={i.id} className="py-3 flex items-center justify-between gap-3 text-xs">
-                <div><p className="font-semibold text-ink">{i.email}</p><p className="text-ink-faint capitalize">{i.role} · invited {formatDate(i.created_at)} · expires {formatDateTime(i.expires_at)}</p></div>
+                <div><p className="font-semibold text-ink">{i.email}</p><p className="text-ink-faint capitalize">{i.role} · invited {formatDate(i.created_at)} · expires {formatDateTime(i.expires_at)}</p>
+                  {emailNotSent(i) && <p data-testid={`mail-failed-${i.id}`} className="mt-1 text-[#F59E0B] font-semibold">E-mail not sent — <button type="button" disabled={busy === `i${i.id}`} onClick={() => act(`i${i.id}`, () => resendOrgInvitation(org.id, i.id), result => inviteOutcome(result as OrgInvitation, i.email, true))} className="underline cursor-pointer">Resend</button></p>}</div>
                 <div className="flex gap-2">
-                  <button type="button" disabled={busy === `i${i.id}`} title="Send the email again" onClick={() => act(`i${i.id}`, () => resendOrgInvitation(org.id, i.id), `Invitation sent again to ${i.email}.`)} className="p-1.5 rounded-lg border border-line bg-surface-mute text-ink-soft hover:text-ink disabled:opacity-50 cursor-pointer"><RefreshCw className="w-3.5 h-3.5" /></button>
+                  <button type="button" disabled={busy === `i${i.id}`} title="Send the email again" onClick={() => act(`i${i.id}`, () => resendOrgInvitation(org.id, i.id), result => inviteOutcome(result as OrgInvitation, i.email, true))} className="p-1.5 rounded-lg border border-line bg-surface-mute text-ink-soft hover:text-ink disabled:opacity-50 cursor-pointer"><RefreshCw className="w-3.5 h-3.5" /></button>
                   <button type="button" disabled={busy === `i${i.id}`} title="Cancel the invitation" onClick={() => act(`i${i.id}`, () => cancelOrgInvitation(org.id, i.id), `The invitation to ${i.email} was cancelled.`)} className="p-1.5 rounded-lg border border-red-500/10 bg-red-500/5 text-red-400 hover:text-red-300 disabled:opacity-50 cursor-pointer"><X className="w-3.5 h-3.5" /></button>
                 </div>
               </li>
@@ -268,7 +277,8 @@ export default function MyOrganization() {
         </ChartCard>
       )}
 
-      {id !== null && <OwnerLeaveRequests organizationId={id} />}
+      {id !== null && <div id="org-downloads" className="scroll-mt-24"><OwnerDownloadRequests organizationId={id} approvalRequired={detail?.download_approval_required} /></div>}
+      {id !== null && <div id="org-leave" className="scroll-mt-24"><OwnerLeaveRequests organizationId={id} /></div>}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ChartCard title="Organization settings" subtitle="Who sees what inside your organization">
@@ -322,7 +332,7 @@ export default function MyOrganization() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8">
+        <div id="org-activity" className="lg:col-span-8 scroll-mt-24">
           <ChartCard title="Recent activity" subtitle="What moderators and owners did in this organization">
             {audit.length === 0 ? <p className="text-xs text-ink-faint py-4">Nothing has happened yet.</p> : (
               <ul className="space-y-3">

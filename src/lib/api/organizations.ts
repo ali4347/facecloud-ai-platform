@@ -92,6 +92,9 @@ export interface OrgInvitation {
   expires_at: string
   accepted_at: string | null
   created_at: string
+  /** Did the mail server accept the invitation e-mail? `failed`: the invitation exists but nobody was told (use Resend). Never carries the link. Missing on an older backend. */
+  email_status?: 'sent' | 'failed' | 'queued' | ''
+  email_failure_reason?: string
 }
 
 /** The backend answers a plain array here unless `?page=` is sent. Only this organization's members come back. */

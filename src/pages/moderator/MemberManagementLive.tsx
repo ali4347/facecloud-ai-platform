@@ -8,6 +8,7 @@ import {
   type OrgInvitation, type OrgMembership, type OrgPerson,
 } from '../../lib/api/organizations'
 import { useModeratorOrganization } from '../../lib/moderationData'
+import { emailNotSent, inviteOutcome } from '../../lib/invitationEmail'
 import { getSession } from '../../lib/session'
 import { messageFor, useApiResource } from '../../lib/useApiResource'
 import { formatDate } from '../../lib/utils'
@@ -16,7 +17,7 @@ interface OrgData { members: OrgMembership[]; invitations: OrgInvitation[] }
 
 type Row =
   | { kind: 'member'; key: string; id: number; name: string; email: string; role: string; status: string; invitedBy: OrgPerson | null; date: string }
-  | { kind: 'invite'; key: string; id: number; name: string; email: string; role: string; status: 'pending'; invitedBy: OrgPerson | null; date: string }
+  | { kind: 'invite'; key: string; id: number; name: string; email: string; role: string; status: 'pending'; invitedBy: OrgPerson | null; date: string; mailFailed: boolean }
 
 const tone = (status: string) =>
   status === 'active' ? 'bg-[#10B981]/10 text-[#10B981]' : status === 'pending' || status === 'invited' ? 'bg-[#FB923C]/10 text-[#FB923C]' : 'bg-[#EF4444]/10 text-[#EF4444]'
@@ -58,7 +59,7 @@ export function LiveMemberManagement() {
     }))
     const pending: Row[] = data.invitations.filter(i => i.status === 'pending').map(i => ({
       kind: 'invite', key: `i${i.id}`, id: i.id, name: i.email.split('@')[0], email: i.email, role: i.role, status: 'pending',
-      invitedBy: i.invited_by, date: i.created_at,
+      invitedBy: i.invited_by, date: i.created_at, mailFailed: emailNotSent(i),
     }))
     const needle = search.trim().toLowerCase()
     return [...pending, ...members].filter(r =>
@@ -66,11 +67,11 @@ export function LiveMemberManagement() {
       && (!needle || r.name.toLowerCase().includes(needle) || r.email.toLowerCase().includes(needle)))
   }, [state.data, scope, search, myEmail])
 
-  const act = async (row: Row, work: () => Promise<unknown>, done: string) => {
+  const act = async (row: Row, work: () => Promise<unknown>, done: string | ((result: unknown) => { text: string; bad: boolean })) => {
     setRowBusy(row.key)
     try {
-      await work()
-      say(done)
+      const result = await work()
+      if (typeof done === 'function') { const o = done(result); say(o.text, o.bad) } else say(done)
       state.reload()
     } catch (caught) {
       say(messageFor(caught), true)
@@ -85,8 +86,9 @@ export function LiveMemberManagement() {
     setBusy(true)
     setFormError(null)
     try {
-      await inviteOrgMember(organizationId, inviteEmail.trim())
-      say(`Invitation sent to ${inviteEmail.trim()}`)
+      const sentTo = inviteEmail.trim()
+      const outcome = inviteOutcome(await inviteOrgMember(organizationId, sentTo), sentTo)
+      say(outcome.text, outcome.bad)
       setInviteEmail('')
       setInviteOpen(false)
       state.reload()
@@ -173,7 +175,7 @@ export function LiveMemberManagement() {
                           </td>
                           <td className="text-ink-mute">{row.email}</td>
                           <td><span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-surface-mute text-ink-mute">{row.role}</span></td>
-                          <td><span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${tone(row.status)}`}>{row.status === 'pending' ? 'invited' : row.status}</span></td>
+                          <td><span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${tone(row.status)}`}>{row.status === 'pending' ? 'invited' : row.status}</span>{row.kind === 'invite' && row.mailFailed && <span data-testid={`mail-failed-${row.id}`} className="block mt-1 text-[10px] font-semibold text-[#F59E0B]">E-mail not sent — <button type="button" disabled={rowBusy === row.key} onClick={() => act(row, () => resendOrgInvitation(organizationId, row.id), result => inviteOutcome(result as OrgInvitation, row.email, true))} className="underline cursor-pointer">Resend</button></span>}</td>
                           <td className="text-ink-mute text-xs">{row.invitedBy ? row.invitedBy.username : '—'}</td>
                           <td className="text-ink-faint font-mono text-[11px]">{formatDate(row.date)}</td>
                           <td>
@@ -183,7 +185,7 @@ export function LiveMemberManagement() {
                               </span>
                             ) : row.kind === 'invite' ? (
                               <div className="flex gap-2">
-                                <button type="button" disabled={working} title="Resend invitation" onClick={() => act(row, () => resendOrgInvitation(organizationId, row.id), `Invitation resent to ${row.email}`)}
+                                <button type="button" disabled={working} title="Resend invitation" onClick={() => act(row, () => resendOrgInvitation(organizationId, row.id), result => inviteOutcome(result as OrgInvitation, row.email, true))}
                                   className="p-1.5 rounded-lg border border-line bg-surface-mute text-ink-soft hover:text-ink disabled:opacity-50 cursor-pointer"><RefreshCw className="w-3.5 h-3.5" /></button>
                                 <button type="button" disabled={working} title="Cancel invitation" onClick={() => act(row, () => cancelOrgInvitation(organizationId, row.id), `Invitation to ${row.email} cancelled`)}
                                   className="p-1.5 rounded-lg border border-red-500/10 bg-red-500/5 text-red-400 hover:text-red-300 disabled:opacity-50 cursor-pointer"><X className="w-3.5 h-3.5" /></button>

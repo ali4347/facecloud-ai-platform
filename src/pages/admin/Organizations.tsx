@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Building2, CheckCircle, Info, Mail, Plus } from 'lucide-react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { ChartCard } from '../../components/ui/ChartCard'
@@ -211,6 +212,7 @@ export default function Organizations() {
                             <td>
                               {o.is_personal ? <span className="text-[10px] text-ink-faint">—</span> : (
                                 <div className="flex flex-wrap gap-2">
+                                  {USE_API && <Link to={`/admin/organizations/${o.id}`} className="fc-btn-secondary !py-1 !px-2.5 text-[10px] cursor-pointer">Manage</Link>}
                                   {isWaitingForOwner(o) && (
                                     <button type="button" onClick={() => setInvitationFor(o)} className="fc-btn-secondary !py-1 !px-2.5 text-[10px] cursor-pointer">Invitation</button>
                                   )}

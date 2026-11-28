@@ -35,6 +35,11 @@ export interface AdminOrganization extends Organization {
   owner_invitation?: OwnerInvitation | null
 }
 
+/** One organization with its owner, head counts and capacity (administrator only). */
+export function getAdminOrganization(organizationId: number, signal?: AbortSignal): Promise<AdminOrganization> {
+  return apiFetch<AdminOrganization>(`/api/organizations/admin/${organizationId}/`, { signal })
+}
+
 /** "Waiting for owner": created from an e-mail address, nobody belongs to it until the invited owner accepts. */
 export const isWaitingForOwner = (o: Pick<Organization, 'status'>) => o.status === 'pending_owner'
 

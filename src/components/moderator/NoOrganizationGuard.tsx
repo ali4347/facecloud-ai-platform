@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { Building2 } from 'lucide-react'
 import { USE_API } from '../../lib/api/config'
 import { chooseModeratorOrganization, useModeratorOrganization } from '../../lib/moderationData'
+import { OrganizationSectionBar } from '../organization/OrganizationSectionBar'
 
 /**
  * A moderator works for an organization and sees only its data. An account that was made a moderator but is not (yet)
@@ -11,11 +12,14 @@ import { chooseModeratorOrganization, useModeratorOrganization } from '../../lib
  */
 export function NoOrganizationGuard({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
-  const { organizationId, teams, resolving, error } = useModeratorOrganization()
+  const { organizationId, team, teams, resolving, error } = useModeratorOrganization()
   const blocked = USE_API && !resolving && !error && organizationId === null && !pathname.endsWith('/settings')
   if (!blocked) {
     return (
       <>
+        {USE_API && organizationId !== null && !pathname.endsWith('/settings') && (
+          <div className="mb-5"><OrganizationSectionBar role="moderator" organizationId={organizationId} name={team?.brandName ?? team?.name ?? 'Organization'} /></div>
+        )}
         {USE_API && teams.length > 1 && organizationId !== null && (
           <div className="mb-5 flex items-center gap-3 text-xs text-ink-mute">
             <label htmlFor="working-in" className="font-semibold text-ink">Working in</label>

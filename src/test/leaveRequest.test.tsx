@@ -231,7 +231,7 @@ describe('moderator: Membership Leave Requests', () => {
     moderatorOrgs('owner'); list.mockResolvedValue([leave()])
     page(<LeaveRequests />)
     expect(await screen.findByTestId('leave-readonly')).toBeTruthy()
-    expect(screen.getByTestId('leave-row-7')).toBeTruthy()
+    expect(await screen.findByTestId('leave-row-7')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Approve & Suspend Access' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Deny Request' })).toBeNull()
   })

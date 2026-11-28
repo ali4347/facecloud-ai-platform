@@ -50,6 +50,7 @@ import ProcessingJobs from './pages/user/ProcessingJobs'
 import AdminOverview from './pages/admin/AdminOverview'
 import OrganizationHome from './pages/user/OrganizationHome'
 import LeaveRequests from './pages/moderator/LeaveRequests'
+import OrganizationDetail from './pages/admin/OrganizationDetail'
 import Organizations from './pages/admin/Organizations'
 import InvitationAccept from './pages/InvitationAccept'
 import AcceptInvitation from './pages/AcceptInvitation'
@@ -184,6 +185,7 @@ export default function App() {
           <Route path="security" element={<Security />} />
           <Route path="privacy" element={<PrivacyAudit />} />
           <Route path="organizations" element={<Organizations />} />
+          <Route path="organizations/:id" element={<OrganizationDetail />} />
           <Route path="moderators" element={<Moderators />} />
           <Route path="moderation" element={<ModerationOverview />} />
           <Route path="invitations" element={<Invitations />} />

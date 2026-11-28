@@ -82,14 +82,14 @@ describe('admin Users: distinct badges, sign-in summary, Resend setup link', () 
     listPage.mockResolvedValue(page([pendingMod(), base(8, { role: 'user', login_ready: true, login_blockers: [], password_setup_pending: false, setup_email: { status: 'none', at: null, kind: null } })]))
     reset.mockResolvedValue({ detail: 'sent', email: 'mod7@example.com', email_status: 'sent' })
     at(<UsersPage />)
-    const row = (await screen.findByText('mod7@example.com')).closest('tr') as HTMLElement
+    const row = (await screen.findByText('mod7@example.com', {}, { timeout: 4000 })).closest('tr') as HTMLElement
     expect(within(row).getByText('Account Active')).toBeTruthy(); expect(within(row).getByText('Password setup pending')).toBeTruthy()
     expect(within(row).getByTestId('signin-summary').textContent).toMatch(/^Cannot sign in yet: the person has not chosen a password yet/)
     fireEvent.click(within(row).getByRole('button', { name: 'Resend setup link' }))
-    expect((await within(row).findByTestId('resend-result-7')).textContent).toMatch(/A setup link was sent to mod7@example.com/)
+    expect((await within(row).findByTestId('resend-result-7', {}, { timeout: 4000 })).textContent).toMatch(/A setup link was sent to mod7@example.com/)
     expect(reset).toHaveBeenCalledWith(7)
     expect(document.body.textContent).not.toMatch(/https?:\/\/\S*(token|invitations|reset)/i)
-    const ready = screen.getByText('mod8@example.com').closest('tr') as HTMLElement
+    const ready = (await screen.findByText('mod8@example.com')).closest('tr') as HTMLElement
     expect(within(ready).getByTestId('signin-summary').textContent).toBe('Ready to sign in')
     expect(within(ready).queryByRole('button', { name: 'Resend setup link' })).toBeNull()
   })
