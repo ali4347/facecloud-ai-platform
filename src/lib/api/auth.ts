@@ -2,6 +2,7 @@ import { apiFetch, ApiError } from './client'
 import { setAccessToken, setRefreshToken, getRefreshToken, clearTokens } from './tokens'
 import type { Role } from '../../data/mock'
 import { initialsFrom, saveSession } from '../session'
+import { currentPortal, wasSignedInKey } from '../portal'
 
 export interface ApiUser {
   id?: number | string
@@ -307,7 +308,13 @@ export async function logout(): Promise<void> {
     // Already invalid server-side; clearing locally is what matters.
   } finally {
     clearTokens()
+    forgetSignedIn()
   }
+}
+
+/** A sign-out the person chose is not an expiry: the next protected page must not say "Your session has expired". */
+function forgetSignedIn() {
+  try { localStorage.removeItem(wasSignedInKey(currentPortal())) } catch { /* storage unavailable: nothing to forget */ }
 }
 
 /** Revoke every session for this account. */
@@ -316,6 +323,7 @@ export async function logoutEverywhere(): Promise<void> {
     await apiFetch('/api/user/logout-all/', { method: 'POST' })
   } finally {
     clearTokens()
+    forgetSignedIn()
   }
 }
 
