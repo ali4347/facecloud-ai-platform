@@ -1,4 +1,6 @@
 import { apiFetch } from './client'
+import { currentPortal } from '../portal'
+import { inPanel } from '../panel'
 import type { Page } from './images'
 
 export type NotificationSeverity = 'info' | 'success' | 'warning' | 'error'
@@ -62,13 +64,26 @@ const ROUTE_ALIASES: Record<string, string> = { '/dashboard/uploads': '/dashboar
 const KNOWN_PREFIXES = [
   '/dashboard/images', '/dashboard/groups', '/dashboard/downloads', '/dashboard/jobs', '/dashboard/processing',
   '/dashboard/notifications', '/dashboard/activity', '/dashboard/settings', '/dashboard/upload', '/admin/inbox',
+  // Download approval: the requester's page, and the reviewer's (which carries ?organization=<id>).
+  '/dashboard/download-requests', '/moderator/download-requests',
+  // Leave requests: the moderator's list, and the member's organization page (the backend's links for the five leave_request_* events).
+  '/moderator/leave-requests', '/dashboard/organization',
 ]
 
 export function resolveNotificationPath(path: string): string | null {
   if (!path) return null
   const aliased = ROUTE_ALIASES[path] ?? path
   const bare = aliased.split('?')[0]          // a link may carry a query (/admin/inbox?kind=contact&id=7)
-  return KNOWN_PREFIXES.some(prefix => bare === prefix || bare.startsWith(prefix + '/')) ? aliased : null
+  if (!KNOWN_PREFIXES.some(prefix => bare === prefix || bare.startsWith(prefix + '/'))) return null
+  return forThisPortal(aliased)
+}
+
+/**
+ * A reviewer's link ("/moderator/…") read in the user portal belongs to an organization owner, who reviews in the Owner
+ * Panel: send it there instead of to the moderator sign-in page. In the moderator portal it stays as it is.
+ */
+export function forThisPortal(path: string): string {
+  return currentPortal() === 'user' ? inPanel('/owner', path) : path
 }
 
 /** Tell the bell that something changed the unread count (the page and the bell are separate components). */

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { usePanelBase } from '../../lib/panel'
 import { ImageOff, X } from 'lucide-react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { StatusBadge } from '../../components/ui/StatusBadge'
@@ -17,6 +18,7 @@ type Decision = 'rejected' | 'needs_review'
 
 /** One photo, large, with everything the quality check said about it. Escape or a click outside closes it. */
 function PhotoViewer({ item, onClose }: { item: OrgImageRow; onClose: () => void }) {
+  const base = usePanelBase()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)
@@ -58,7 +60,7 @@ function PhotoViewer({ item, onClose }: { item: OrgImageRow; onClose: () => void
               )}
             </div>
             {item.review_id !== null
-              ? <Link to={`/moderator/images/${item.review_id}`} className="fc-btn-primary w-full justify-center py-2.5 text-xs font-bold">Open the review</Link>
+              ? <Link to={`${base}/images/${item.review_id}`} className="fc-btn-primary w-full justify-center py-2.5 text-xs font-bold">Open the review</Link>
               : <p className="text-[11px] text-ink-faint">No review was raised for this photo, so there is nothing to decide here.</p>}
           </div>
         </div>
@@ -68,6 +70,7 @@ function PhotoViewer({ item, onClose }: { item: OrgImageRow; onClose: () => void
 }
 
 export function LiveRejectedImages() {
+  const base = usePanelBase()
   const [viewing, setViewing] = useState<OrgImageRow | null>(null)
   const [decision, setDecision] = useState<Decision>('rejected')
   const [search, setSearch] = useState('')
@@ -108,7 +111,7 @@ export function LiveRejectedImages() {
                     {reasons.length > 1 && <p className="text-[10px] text-ink-faint mb-1">+ {reasons.slice(1).join(', ')}</p>}
                     <p className="text-[10px] text-ink-mute">{item.uploader.username} · {formatDateTime(item.created_at)}</p>
                     {item.review_id !== null
-                      ? <Link to={`/moderator/images/${item.review_id}`} className="fc-btn-secondary !py-1.5 w-full justify-center mt-2 text-[11px] font-bold">Open review</Link>
+                      ? <Link to={`${base}/images/${item.review_id}`} className="fc-btn-secondary !py-1.5 w-full justify-center mt-2 text-[11px] font-bold">Open review</Link>
                       : <p className="text-[10px] text-ink-faint mt-2 text-center">No review was raised</p>}
                   </div>
                 </div>

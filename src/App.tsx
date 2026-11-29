@@ -48,7 +48,19 @@ import ProcessingJobs from './pages/user/ProcessingJobs'
 
 // Admin pages
 import AdminOverview from './pages/admin/AdminOverview'
-import MyOrganization from './pages/user/MyOrganization'
+import OrganizationHome from './pages/user/OrganizationHome'
+import OwnerOverview from './pages/owner/OwnerOverview'
+import OwnerUsers from './pages/owner/OwnerUsers'
+import OwnerModerator from './pages/owner/OwnerModerator'
+import OwnerSettings from './pages/owner/OwnerSettings'
+import { OwnerAccessGate } from './lib/ownerPanel'
+import { MemberAccessGate, MemberDashboardRedirect } from './lib/memberWorkspace'
+import MemberOverview from './pages/workspace/MemberOverview'
+import MemberPhotos from './pages/workspace/MemberPhotos'
+import MemberUpload from './pages/workspace/MemberUpload'
+import MemberOrganization from './pages/user/MemberOrganization'
+import LeaveRequests from './pages/moderator/LeaveRequests'
+import OrganizationDetail from './pages/admin/OrganizationDetail'
 import Organizations from './pages/admin/Organizations'
 import InvitationAccept from './pages/InvitationAccept'
 import AcceptInvitation from './pages/AcceptInvitation'
@@ -79,6 +91,10 @@ import AdminSettings from './pages/admin/AdminSettings'
 import MemberManagement from './pages/moderator/MemberManagement'
 import BatchManagement from './pages/moderator/BatchManagement'
 import NotificationCenter from './pages/moderator/NotificationCenter'
+import DownloadRequestQueue from './pages/moderator/DownloadRequestQueue'
+import DownloadRequestReview from './pages/moderator/DownloadRequestReview'
+import DownloadRequests from './pages/user/DownloadRequests'
+import DownloadRequestDetail from './pages/user/DownloadRequestDetail'
 import ReportsExports from './pages/moderator/ReportsExports'
 import NotFound from './pages/NotFound'
 
@@ -121,7 +137,10 @@ export default function App() {
           path="/dashboard" 
           element={
             <ProtectedRoute allowedRole="user">
-              <AppShell role="user" />
+              {/* A user of an organization works in the Organization Workspace, never as a simple user. */}
+              <MemberDashboardRedirect>
+                <AppShell role="user" />
+              </MemberDashboardRedirect>
             </ProtectedRoute>
           }
         >
@@ -149,9 +168,11 @@ export default function App() {
           <Route path="groups/history" element={<FolderHistory />} />
           <Route path="groups/:id" element={<GroupDetail />} />
           <Route path="downloads" element={<Downloads />} />
+          <Route path="download-requests" element={<DownloadRequests />} />
+          <Route path="download-requests/:id" element={<DownloadRequestDetail />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="activity" element={<ActivityLogs />} />
-          <Route path="organization" element={<MyOrganization />} />
+          <Route path="organization" element={<OrganizationHome />} />
           <Route path="settings" element={<Settings />} />
           {/* The separate uploader page was folded into the Upload screens (preset and lighting are chosen there); keep old bookmarks working. */}
           <Route path="enhance" element={<Navigate to="/dashboard/upload" replace />} />
@@ -177,6 +198,7 @@ export default function App() {
           <Route path="security" element={<Security />} />
           <Route path="privacy" element={<PrivacyAudit />} />
           <Route path="organizations" element={<Organizations />} />
+          <Route path="organizations/:id" element={<OrganizationDetail />} />
           <Route path="moderators" element={<Moderators />} />
           <Route path="moderation" element={<ModerationOverview />} />
           <Route path="invitations" element={<Invitations />} />
@@ -207,9 +229,65 @@ export default function App() {
           <Route path="rejected" element={<RejectedImages />} />
           <Route path="batches" element={<BatchManagement />} />
           <Route path="notifications" element={<NotificationCenter />} />
+          <Route path="download-requests" element={<DownloadRequestQueue />} />
+          <Route path="leave-requests" element={<LeaveRequests />} />
+          {/* Links from notifications carry ?organization=<id>; the page switches the panel to it. */}
+          <Route path="download-requests/:id" element={<DownloadRequestReview />} />
           <Route path="reports" element={<ReportsExports />} />
           <Route path="audit" element={<ModeratorAudit />} />
           <Route path="settings" element={<ModeratorSettings />} />
+        </Route>
+
+        {/* Organization Owner Panel: the owner signs in on the ordinary sign-in page; only an owner gets in. The review, upload,
+            download, leave, report and audit pages are the moderator's own pages, here working on the owner's organization. */}
+        <Route
+          path="/owner"
+          element={
+            <ProtectedRoute allowedRole="user">
+              <OwnerAccessGate>
+                <AppShell role="user" panel="owner" />
+              </OwnerAccessGate>
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<OwnerOverview />} />
+          <Route path="users" element={<OwnerUsers />} />
+          <Route path="members" element={<Navigate to="/owner/users" replace />} />
+          <Route path="moderator" element={<OwnerModerator />} />
+          <Route path="queue" element={<ReviewQueue />} />
+          <Route path="images/:id" element={<ModeratorImageReview />} />
+          <Route path="batches" element={<BatchManagement />} />
+          <Route path="rejected" element={<RejectedImages />} />
+          <Route path="download-requests" element={<DownloadRequestQueue />} />
+          <Route path="download-requests/:id" element={<DownloadRequestReview />} />
+          <Route path="leave-requests" element={<LeaveRequests />} />
+          <Route path="reports" element={<ReportsExports />} />
+          <Route path="logs" element={<ModerationLogs />} />
+          <Route path="audit" element={<ModeratorAudit />} />
+          <Route path="notifications" element={<Notifications />} />
+          <Route path="settings" element={<OwnerSettings />} />
+        </Route>
+
+        {/* Organization Workspace: a user of an organization (invited by its owner or moderator). Uploads go into the
+            organization for its moderator to review; downloads are requests the moderator decides, never direct. */}
+        <Route
+          path="/workspace"
+          element={
+            <ProtectedRoute allowedRole="user">
+              <MemberAccessGate>
+                <AppShell role="user" panel="member" />
+              </MemberAccessGate>
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<MemberOverview />} />
+          <Route path="upload" element={<MemberUpload />} />
+          <Route path="photos" element={<MemberPhotos />} />
+          <Route path="download-requests" element={<DownloadRequests />} />
+          <Route path="download-requests/:id" element={<DownloadRequestDetail />} />
+          <Route path="notifications" element={<Notifications />} />
+          <Route path="organization" element={<MemberOrganization />} />
+          <Route path="settings" element={<Settings />} />
         </Route>
 
         {/* Fallback 404 handler */}

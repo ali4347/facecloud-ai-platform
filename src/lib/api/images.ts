@@ -94,6 +94,10 @@ export interface ImageListItem {
   is_favorite?: boolean
   /** The capture time from the file's EXIF data; null when it has none. */
   taken_at?: string | null
+  /** The workspace the photo was uploaded into (its batch's organization); null only for a batch from before workspaces. Newer backends only. */
+  organization_id?: number | null
+  /** True when that organization requires a moderator's approval before a download (never for a personal workspace). Newer backends only. */
+  download_approval_required?: boolean
   created_at: string
   updated_at: string
 }
@@ -272,13 +276,14 @@ export interface PhotoFilter {
 }
 
 export function listMyImages(
-  params: { page?: number; status?: string; batch?: number; pageSize?: number } & PhotoFilter = {}, signal?: AbortSignal,
+  params: { page?: number; status?: string; batch?: number; pageSize?: number; /** Only the photos filed under this organization (or the personal workspace). Backend #187. */ organization?: number | 'personal' } & PhotoFilter = {}, signal?: AbortSignal,
 ): Promise<Page<ImageListItem>> {
   const query = new URLSearchParams()
   if (params.page) query.set('page', String(params.page))
   if (params.status) query.set('status', params.status)
   if (params.batch) query.set('batch', String(params.batch))
   if (params.pageSize) query.set('page_size', String(params.pageSize))
+  if (params.organization !== undefined) query.set('organization', String(params.organization))
   if (params.favorite) query.set('favorite', 'true')
   if (params.album) query.set('album', String(params.album))
   for (const person of params.person ?? []) query.append('person', String(person))

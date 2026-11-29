@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { usePanelBase } from '../../lib/panel'
 import { CheckCircle, Layers, Loader2, MoveRight, XCircle } from 'lucide-react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { ChartCard } from '../../components/ui/ChartCard'
@@ -33,6 +34,7 @@ const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
 interface Log { latest: OrgAuditEvent[]; today: OrgAuditEvent[]; todayCapped: boolean }
 
 export function LiveModerationLogs() {
+  const base = usePanelBase()
   const [chip, setChip] = useState<Outcome | 'all'>('all')
   const state = useModeratorResource<Log>(
     async (org, signal) => {
@@ -99,7 +101,7 @@ export function LiveModerationLogs() {
                           <p className="text-sm text-ink">{e.message}</p>
                           <p className="text-xs text-ink-mute mt-0.5">
                             {e.actor_name} · {formatDateTime(e.created_at)}{e.reason ? ` · “${e.reason}”` : ''}
-                            {e.target_type === 'ModeratorReview' && e.target_id !== null && <> · <Link to={`/moderator/images/${e.target_id}`} className="text-[#FB923C] hover:underline">Open the review</Link></>}
+                            {e.target_type === 'ModeratorReview' && e.target_id !== null && <> · <Link to={`${base}/images/${e.target_id}`} className="text-[#FB923C] hover:underline">Open the review</Link></>}
                           </p>
                         </div>
                         <StatusBadge status={badge.tone} label={badge.label} dot={false} />

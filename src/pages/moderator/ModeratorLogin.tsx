@@ -8,6 +8,7 @@ import { ApiError } from '../../lib/api/client'
 import { USE_API } from '../../lib/api/config'
 import { saveSession, type Session } from '../../lib/session'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
+import { SigninHostNote } from '../../components/ui/SigninHostNote'
 
 export default function ModeratorLogin() {
   useDocumentTitle('Moderator sign in')
@@ -101,6 +102,7 @@ export default function ModeratorLogin() {
               }}
             >
               {error}
+              <SigninHostNote error={error} />
             </div>
           )}
 

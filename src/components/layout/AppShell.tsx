@@ -7,6 +7,7 @@ import { FloatingNav } from './FloatingNav'
 import { UploadDialog } from '../features/UploadDialog'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
 import { NoOrganizationGuard } from '../moderator/NoOrganizationGuard'
+import { DownloadAccessHost } from '../downloads/DownloadAccessHost'
 import { useAppearance } from '../../lib/theme'
 import type { Role } from '../../data/mock'
 import { SESSION_LOST_EVENT } from '../../lib/api/client'
@@ -14,9 +15,12 @@ import { clearSession } from '../../lib/session'
 
 interface AppShellProps {
   role: Role
+  /** The organization owner's panel (/owner) or an organization user's workspace (/workspace): the user portal's session with their own sidebar, and no personal upload. */
+  panel?: 'owner' | 'member'
 }
 
-export function AppShell({ role }: AppShellProps) {
+export function AppShell({ role, panel }: AppShellProps) {
+  const personal = role === 'user' && !panel
   const [sidebarOpen, setSidebarOpen] = useState(false)
   // The "+" in the bottom bar opens the upload popup over the current page (a member's shell only).
   const [uploadOpen, setUploadOpen] = useState(false)
@@ -72,7 +76,7 @@ export function AppShell({ role }: AppShellProps) {
       </div>
 
       {/* Sidebar */}
-      <Sidebar role={role} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar role={role} panel={panel} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
@@ -104,14 +108,16 @@ export function AppShell({ role }: AppShellProps) {
         </main>
       </div>
 
-      <FloatingNav role={role} onUpload={() => setUploadOpen(true)} />
+      <FloatingNav role={role} panel={panel} onUpload={personal ? () => setUploadOpen(true) : undefined} />
 
       {/* Inside .fc-app, not a portal to <body>: the glass styling is scoped to it. */}
-      {role === 'user' && (
+      {personal && (
         <AnimatePresence>
           {uploadOpen && <UploadDialog key="upload-dialog" onClose={closeUpload} />}
         </AnimatePresence>
       )}
+      {/* A download an approval-required organization refused, from any screen: explain it and offer to request access. */}
+      {personal && <DownloadAccessHost />}
     </div>
   )
 }
