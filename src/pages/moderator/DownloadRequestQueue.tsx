@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { usePanelBase } from '../../lib/panel'
 import { AlertTriangle, ChevronRight, FileDown, Loader2, RefreshCw } from 'lucide-react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -20,6 +21,7 @@ const FILTERS: { value: string; label: string }[] = [
 
 /** The organization's download requests that this moderator may see (the owner sees all). */
 function DownloadRequestQueueLive() {
+  const base = usePanelBase()
   const [status, setStatus] = useState(OPEN)
   const { organizationId } = useModeratorOrganization()
   const { data, loading, error, reload } = useModeratorResource(
@@ -64,7 +66,7 @@ function DownloadRequestQueueLive() {
         <ul className="space-y-3">
           {requests.map(request => (
             <li key={request.id}>
-              <Link to={`/moderator/download-requests/${request.id}?organization=${organizationId}`} className="fc-card p-4 flex flex-wrap sm:flex-nowrap items-center gap-3 hover:shadow-card-md transition-shadow">
+              <Link to={`${base}/download-requests/${request.id}?organization=${organizationId}`} className="fc-card p-4 flex flex-wrap sm:flex-nowrap items-center gap-3 hover:shadow-card-md transition-shadow">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-ink">#{request.id} · {request.requester.username}</p>
                   <p className="text-xs text-ink-mute mt-0.5 truncate">{countsLine(request)} · {formatDateTime(request.created_at)}{request.requester_message ? ` · “${request.requester_message}”` : ''}</p>

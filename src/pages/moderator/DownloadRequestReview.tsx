@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { usePanelBase } from '../../lib/panel'
 import { AlertTriangle, ArrowLeft, Check, FileDown, Loader2, Maximize2, RefreshCw, ShieldOff, X } from 'lucide-react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { NeedsApi } from '../../components/ui/NeedsApi'
@@ -47,6 +48,7 @@ function ReasonFields({ value, onChange, idPrefix, compact = false }: { value: R
 }
 
 function DownloadRequestReviewLive() {
+  const base = usePanelBase()
   const { id } = useParams()
   const [params] = useSearchParams()
   const requestId = Number(id)
@@ -162,7 +164,7 @@ function DownloadRequestReviewLive() {
     }
   }
 
-  const back = <Link to="/moderator/download-requests" className="inline-flex items-center gap-1.5 text-xs font-bold text-accent hover:underline mb-4"><ArrowLeft className="w-3.5 h-3.5" />All download requests</Link>
+  const back = <Link to={`${base}/download-requests`} className="inline-flex items-center gap-1.5 text-xs font-bold text-accent hover:underline mb-4"><ArrowLeft className="w-3.5 h-3.5" />All download requests</Link>
 
   if (!Number.isInteger(requestId) || (loadError && !loading)) {
     const hidden = !Number.isInteger(requestId) || loadError?.status === 404

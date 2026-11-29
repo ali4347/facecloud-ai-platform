@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   NOTIFICATIONS_CHANGED, announceNotificationsChanged, getUnreadCount, listNotifications, markAllNotificationsRead,
-  markNotificationRead, resolveNotificationPath, type NotificationSeverity,
+  markNotificationRead, resolveNotificationPath, forThisPortal, type NotificationSeverity,
 } from './api/notifications'
 
 /** One line in the bell's panel, whichever source it came from. */
@@ -65,7 +65,7 @@ export function useLiveBell(enabled: boolean) {
       const page = await listNotifications(1)
       setItems(page.results.slice(0, PANEL_ITEMS).map(item => ({
         id: String(item.id), text: item.title + (item.message ? ` — ${item.message}` : ''), time: item.created_at,
-        tone: item.severity, read: item.is_read, to: resolveNotificationPath(item.action_path) ?? MODERATOR_LEADS[item.event_type] ?? null,
+        tone: item.severity, read: item.is_read, to: resolveNotificationPath(item.action_path) ?? (MODERATOR_LEADS[item.event_type] ? forThisPortal(MODERATOR_LEADS[item.event_type]) : null),
       })))
       await refreshCount()
     } catch (caught) {
