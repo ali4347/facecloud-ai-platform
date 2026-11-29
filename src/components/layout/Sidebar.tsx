@@ -2,11 +2,9 @@ import { useEffect, type CSSProperties } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
-  LayoutDashboard, Upload, Images, Users,
-  Download, Settings, BarChart3, AlertCircle,
-  ClipboardList, Server, UserCog, ShieldCheck, LockKeyhole, Eye, ScrollText,
-  HardDrive, X, Bell, Briefcase, LineChart, UsersRound, ImageOff, Building2, ClipboardCheck, Mail, Inbox,
-  FileDown, LogOut, UserRound } from 'lucide-react'
+  HardDrive, X, Building2, FileDown,
+} from 'lucide-react'
+import { memberNav, navByRole, ownerNav, userNav } from './navigation'
 import { useOwnedOrganizations } from '../../lib/useOwnedOrganizations'
 import { useApprovalOrganizations } from '../../lib/useApprovalOrganizations'
 import { useMemberOrganizations } from '../../lib/useMemberOrganizations'
@@ -21,76 +19,19 @@ import { useInboxUnread } from '../../lib/useInboxUnread'
 
 interface SidebarProps {
   role: 'user' | 'admin' | 'moderator'
-  /** The organization owner's panel: the user portal's session with the owner's own menu. */
-  panel?: 'owner'
+  /** The organization owner's panel, or an organization user's workspace: the user portal's session with their own menu. */
+  panel?: 'owner' | 'member'
   collapsed?: boolean
   isOpen?: boolean
   onClose?: () => void
 }
 
-const userNav = [
-  { label: 'Overview',       icon: LayoutDashboard, to: '/dashboard' },
-  { label: 'Upload Center',  icon: Upload,          to: '/dashboard/upload' },
-  { label: 'My Images',      icon: Images,          to: '/dashboard/images' },
-  { label: 'Person Folders', icon: Users,           to: '/dashboard/groups' },
-  { label: 'Downloads',      icon: Download,        to: '/dashboard/downloads' },
-  { label: 'Settings',       icon: Settings,        to: '/dashboard/settings' },
-]
 
-const adminNav = [
-  { label: 'Overview',           icon: LayoutDashboard, to: '/admin' },
-  { label: 'Manage Users',       icon: Users,            to: '/admin/users' },
-  { label: 'Organizations',      icon: Building2,        to: '/admin/organizations' },
-  { label: 'Moderators',         icon: UserCog,          to: '/admin/moderators' },
-  { label: 'Moderation',         icon: Eye,              to: '/admin/moderation' },
-  { label: 'Invitations',        icon: Mail,             to: '/admin/invitations' },
-  { label: 'Inbox',              icon: Inbox,            to: '/admin/inbox' },
-  { label: 'Audit Logs',         icon: ClipboardList,    to: '/admin/audit-logs' },
-  { label: 'Security Monitoring',icon: ShieldCheck,      to: '/admin/security' },
-  { label: 'Privacy Audit',      icon: LockKeyhole,      to: '/admin/privacy' },
-  { label: 'System Monitoring',  icon: Server,           to: '/admin/system' },
-  { label: 'Statistics',         icon: LineChart,        to: '/admin/statistics' },
-  { label: 'Upload Statistics',  icon: BarChart3,        to: '/admin/upload-statistics' },
-  { label: 'Rejection Summary',  icon: AlertCircle,      to: '/admin/rejection-summary' },
-  { label: 'Image Monitoring',   icon: Images,           to: '/admin/images' },
-  { label: 'Settings',           icon: Settings,         to: '/admin/settings' },
-]
-
-const moderatorNav = [
-  { label: 'Moderator Dashboard', icon: LayoutDashboard, to: '/moderator' },
-  { label: 'Member Management',    icon: Users,           to: '/moderator/members' },
-  { label: 'Review & Dup. Queue',  icon: Eye,             to: '/moderator/queue' },
-  { label: 'Identity Review',      icon: UsersRound,      to: '/moderator/identity' },
-  { label: 'Rejected Images',      icon: ImageOff,        to: '/moderator/rejected' },
-  { label: 'Batch Management',     icon: Briefcase,       to: '/moderator/batches' },
-  { label: 'Download Requests',    icon: FileDown,        to: '/moderator/download-requests' },
-  { label: 'Leave Requests',       icon: LogOut,          to: '/moderator/leave-requests' },
-  { label: 'Notification Center',  icon: Bell,            to: '/moderator/notifications' },
-  { label: 'Reports & Exports',    icon: BarChart3,       to: '/moderator/reports' },
-  { label: 'Decision Log',         icon: ClipboardCheck,  to: '/moderator/logs' },
-  { label: 'Audit Entries',        icon: ScrollText,      to: '/moderator/audit' },
-  { label: 'Settings',             icon: Settings,        to: '/moderator/settings' },
-]
-
-/** The organization owner's panel: their organization first, then everything a moderator can do, then their own workspace. */
-export const ownerNav = [
-  { label: 'Overview',            icon: LayoutDashboard, to: '/owner' },
-  { label: 'Users',               icon: Users,           to: '/owner/users' },
-  { label: 'Moderator',           icon: ShieldCheck,     to: '/owner/moderator' },
-  { label: 'Photo Review',        icon: Eye,             to: '/owner/queue' },
-  { label: 'Uploads',             icon: Briefcase,       to: '/owner/batches' },
-  { label: 'Rejected Photos',     icon: ImageOff,        to: '/owner/rejected' },
-  { label: 'Download Requests',   icon: FileDown,        to: '/owner/download-requests' },
-  { label: 'Leave Requests',      icon: LogOut,          to: '/owner/leave-requests' },
-  { label: 'Reports',             icon: BarChart3,       to: '/owner/reports' },
-  { label: 'Decision Log',        icon: ClipboardCheck,  to: '/owner/logs' },
-  { label: 'Activity & Audit',    icon: ScrollText,      to: '/owner/audit' },
-  { label: 'Notifications',       icon: Bell,            to: '/owner/notifications' },
-  { label: 'Settings',            icon: Settings,        to: '/owner/settings' },
-  { label: 'My Personal Workspace', icon: UserRound,     to: '/dashboard' },
-]
-
-export const navByRole = { user: userNav, admin: adminNav, moderator: moderatorNav }
+const memberConfig = {
+  label: 'Organization Workspace',
+  tagline: 'Upload for review; request downloads from your moderator',
+  navLabel: 'Organization',
+}
 
 const ownerConfig = {
   label: 'Organization Owner Panel',
@@ -125,6 +66,7 @@ const roleHome = {
 
 export function Sidebar({ role, panel, isOpen, onClose }: SidebarProps) {
   const owner = panel === 'owner'
+  const member = panel === 'member'
   const location = useLocation()
   const inboxUnread = useInboxUnread(role === 'admin')          // contact messages and early-access addresses nobody has opened
   // A person who owns an organization also gets its management page, between Downloads and Settings.
@@ -139,14 +81,14 @@ export function Sidebar({ role, panel, isOpen, onClose }: SidebarProps) {
     // An owner runs the organization from the Owner Panel; a member's organization page is where they ask to leave.
     ...(owned.length > 0 ? [{ label: 'Owner Panel', icon: Building2, to: '/owner' }] : memberOrgs.length > 0 ? [{ label: 'My Organization', icon: Building2, to: '/dashboard/organization' }] : []),
   ]
-  const nav = owner ? ownerNav : role === 'user' && userExtras.length > 0
+  const nav = owner ? ownerNav : member ? memberNav : role === 'user' && userExtras.length > 0
     ? [...userNav.slice(0, -1), ...userExtras, userNav[userNav.length - 1]]
     : navByRole[role]
-  const cfg = owner ? ownerConfig : roleConfig[role]
-  const home = owner ? '/owner' : roleHome[role]
+  const cfg = owner ? ownerConfig : member ? memberConfig : roleConfig[role]
+  const home = owner ? '/owner' : member ? '/workspace' : roleHome[role]
   // Only the user portal shows storage, so only it asks for the figures.
   const dashboard = useUserDashboard()
-  const summary = role === 'user' && !owner ? dashboard.data?.summary : null
+  const summary = role === 'user' && !panel ? dashboard.data?.summary : null
 
   // Auto-close on route change for mobile width
   useEffect(() => {
@@ -156,8 +98,8 @@ export function Sidebar({ role, panel, isOpen, onClose }: SidebarProps) {
   }, [location.pathname])
 
   const isCurrent = (to: string) =>
-    to === '/dashboard' || to === '/admin' || to === '/moderator' || to === '/owner' ? location.pathname === to : location.pathname.startsWith(to)
-  const isHome = (to: string) => to === '/admin' || to === '/dashboard' || to === '/moderator' || to === '/owner'
+    to === '/dashboard' || to === '/admin' || to === '/moderator' || to === '/owner' || to === '/workspace' ? location.pathname === to : location.pathname.startsWith(to)
+  const isHome = (to: string) => to === '/admin' || to === '/dashboard' || to === '/moderator' || to === '/owner' || to === '/workspace'
   const closeOnPhone = () => { if (window.innerWidth < 1024 && onClose) onClose() }
   const reduced = useReducedMotion()
 

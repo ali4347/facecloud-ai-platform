@@ -11,12 +11,17 @@ import { safeNext } from '../lib/safeNext'
 import { SigninHostNote } from '../components/ui/SigninHostNote'
 import { listOrganizations } from '../lib/api/organizations'
 
-/** Where a signed-in person starts: the owner of an organization in the Owner Panel, anyone else in their own dashboard. */
+/**
+ * Where a signed-in person starts: the owner of an organization in the Owner Panel, a user of an organization in the
+ * Organization Workspace, a simple user (no organization) in their own dashboard.
+ */
 async function startPage(): Promise<string> {
   try {
-    const all = await listOrganizations()
-    return all.some(o => !o.is_personal && o.membership?.role === 'owner' && o.membership.status === 'active') ? '/owner' : '/dashboard'
-  } catch { return '/dashboard' }   // without the list, the dashboard still works and offers the Owner Panel link
+    const teams = (await listOrganizations()).filter(o => !o.is_personal && o.membership?.status === 'active')
+    if (teams.some(o => o.membership?.role === 'owner')) return '/owner'
+    if (teams.some(o => o.membership?.role === 'member')) return '/workspace'
+    return '/dashboard'
+  } catch { return '/dashboard' }   // without the list, /dashboard still sends each person to the right place
 }
 
 export default function Login() {

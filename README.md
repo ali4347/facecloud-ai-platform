@@ -213,6 +213,15 @@ The owner of an organization signs in on the ordinary sign-in page and lands her
 * `/owner/reports`, `/owner/logs`, `/owner/audit`, `/owner/notifications`, `/owner/settings` (reports, decision log, activity and audit, notifications, name / what the moderator sees / branding / data export)
 * `/dashboard/organization` sends an owner to `/owner`; a reviewer's notification link (`/moderator/…`) read in the user portal opens in the Owner Panel. Backend: PR #187 (owner powers, one moderator, total-user seats).
 
+### Organization Workspace (under `/workspace`)
+
+A user of an organization (invited by its owner or moderator) works here, not in the simple user's dashboard: sign-in lands them on `/workspace`, and any `/dashboard` page sends them to its workspace counterpart. A simple user (no organization) never sees any of it.
+
+* `/workspace` (Overview: my photos in the organization, in review, accepted, rejected; download requests waiting)
+* `/workspace/upload` (photos go into the organization only, for its moderator to review)
+* `/workspace/photos` (my photos in the organization with their review state; no direct download: pick photos and **Request download**, which the moderator or owner decides)
+* `/workspace/download-requests`, `/workspace/download-requests/:id`, `/workspace/notifications`, `/workspace/organization` (leave request), `/workspace/settings`
+
 ### Moderator Routes (under `/moderator`)
 * `/moderator` (Dashboard: overdue and due-soon counts against the review deadline, unassigned work, oldest waiting review, and per-moderator performance over a 7/30/90-day window)
 * `/moderator/queue` (Review queue: the photo under review shown as a thumbnail, filters by status, source, assignment and overdue-only, deadline ordering, claim or release a review so two moderators cannot work the same photo, and bulk approve, reject or escalate)

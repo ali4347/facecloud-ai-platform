@@ -15,12 +15,12 @@ import { clearSession } from '../../lib/session'
 
 interface AppShellProps {
   role: Role
-  /** The organization owner's panel (/owner): the user portal's session with the owner's own sidebar, and no personal upload. */
-  panel?: 'owner'
+  /** The organization owner's panel (/owner) or an organization user's workspace (/workspace): the user portal's session with their own sidebar, and no personal upload. */
+  panel?: 'owner' | 'member'
 }
 
 export function AppShell({ role, panel }: AppShellProps) {
-  const personal = role === 'user' && panel !== 'owner'
+  const personal = role === 'user' && !panel
   const [sidebarOpen, setSidebarOpen] = useState(false)
   // The "+" in the bottom bar opens the upload popup over the current page (a member's shell only).
   const [uploadOpen, setUploadOpen] = useState(false)

@@ -54,6 +54,11 @@ import OwnerUsers from './pages/owner/OwnerUsers'
 import OwnerModerator from './pages/owner/OwnerModerator'
 import OwnerSettings from './pages/owner/OwnerSettings'
 import { OwnerAccessGate } from './lib/ownerPanel'
+import { MemberAccessGate, MemberDashboardRedirect } from './lib/memberWorkspace'
+import MemberOverview from './pages/workspace/MemberOverview'
+import MemberPhotos from './pages/workspace/MemberPhotos'
+import MemberUpload from './pages/workspace/MemberUpload'
+import MemberOrganization from './pages/user/MemberOrganization'
 import LeaveRequests from './pages/moderator/LeaveRequests'
 import OrganizationDetail from './pages/admin/OrganizationDetail'
 import Organizations from './pages/admin/Organizations'
@@ -132,7 +137,10 @@ export default function App() {
           path="/dashboard" 
           element={
             <ProtectedRoute allowedRole="user">
-              <AppShell role="user" />
+              {/* A user of an organization works in the Organization Workspace, never as a simple user. */}
+              <MemberDashboardRedirect>
+                <AppShell role="user" />
+              </MemberDashboardRedirect>
             </ProtectedRoute>
           }
         >
@@ -258,6 +266,28 @@ export default function App() {
           <Route path="audit" element={<ModeratorAudit />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="settings" element={<OwnerSettings />} />
+        </Route>
+
+        {/* Organization Workspace: a user of an organization (invited by its owner or moderator). Uploads go into the
+            organization for its moderator to review; downloads are requests the moderator decides, never direct. */}
+        <Route
+          path="/workspace"
+          element={
+            <ProtectedRoute allowedRole="user">
+              <MemberAccessGate>
+                <AppShell role="user" panel="member" />
+              </MemberAccessGate>
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<MemberOverview />} />
+          <Route path="upload" element={<MemberUpload />} />
+          <Route path="photos" element={<MemberPhotos />} />
+          <Route path="download-requests" element={<DownloadRequests />} />
+          <Route path="download-requests/:id" element={<DownloadRequestDetail />} />
+          <Route path="notifications" element={<Notifications />} />
+          <Route path="organization" element={<MemberOrganization />} />
+          <Route path="settings" element={<Settings />} />
         </Route>
 
         {/* Fallback 404 handler */}
