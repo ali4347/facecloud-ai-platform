@@ -35,10 +35,10 @@ export interface FaceCloudLogoProps {
  * cannot be stretched.
  */
 const ASSETS = {
-  full:       { light: { src: '/branding/facecloud-logo-full.png',            w: 1199, h: 704 }, dark: { src: '/branding/facecloud-logo-dark.png',            w: 893,  h: 576 } },
-  horizontal: { light: { src: '/branding/facecloud-logo-horizontal.png',      w: 1540, h: 360 }, dark: { src: '/branding/facecloud-logo-horizontal-dark.png', w: 1421, h: 360 } },
-  icon:       { light: { src: '/branding/facecloud-logo-icon.png',            w: 873,  h: 505 }, dark: { src: '/branding/facecloud-logo-icon-dark.png',       w: 540,  h: 374 } },
-  wordmark:   { light: { src: '/branding/facecloud-wordmark.png',             w: 1229, h: 229 }, dark: { src: '/branding/facecloud-wordmark-dark.png',        w: 893,  h: 181 } },
+  full:       { light: { src: '/branding/facecloud-logo-full.webp',            w: 1199, h: 704 }, dark: { src: '/branding/facecloud-logo-dark.webp',            w: 893,  h: 576 } },
+  horizontal: { light: { src: '/branding/facecloud-logo-horizontal.webp',      w: 1540, h: 360 }, dark: { src: '/branding/facecloud-logo-horizontal-dark.webp', w: 1421, h: 360 } },
+  icon:       { light: { src: '/branding/facecloud-logo-icon.webp',            w: 873,  h: 505 }, dark: { src: '/branding/facecloud-logo-icon-dark.webp',       w: 540,  h: 374 } },
+  wordmark:   { light: { src: '/branding/facecloud-wordmark.webp',             w: 1229, h: 229 }, dark: { src: '/branding/facecloud-wordmark-dark.webp',        w: 893,  h: 181 } },
 } as const
 
 type Lockup = keyof typeof ASSETS

@@ -294,7 +294,7 @@ export default function Landing() {
       <div className="relative z-10">
 
         {/* ── 2. Trusted Logos Marquee ──────────────────────────── */}
-        <section className="py-14 border-y border-ink/[0.06] bg-ink/[0.03] relative z-10 overflow-hidden">
+        <section className="fc-defer py-14 border-y border-ink/[0.06] bg-ink/[0.03] relative z-10 overflow-hidden">
           <div className="max-w-7xl mx-auto px-6 text-center">
             <RevealOnScroll>
               <p className="text-[10px] text-ink-faint font-bold uppercase tracking-[0.25em] mb-7">
@@ -329,7 +329,7 @@ export default function Landing() {
         </section>
 
         {/* ── 2.5 Stats / Metrics Bar ──────────────────────────── */}
-        <section className="py-16 max-w-5xl mx-auto px-6">
+        <section className="fc-defer py-16 max-w-5xl mx-auto px-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
               { end: 99.2, suffix: '%',   label: 'Detection Accuracy',    decimals: 1 },
@@ -359,7 +359,7 @@ export default function Landing() {
         </section>
 
         {/* ── 2.7 Testimonials / Early Feedback ────────────────── */}
-        <section className="py-24 max-w-7xl mx-auto px-6 border-t border-ink/[0.03]">
+        <section className="fc-defer py-24 max-w-7xl mx-auto px-6 border-t border-ink/[0.03]">
           <SectionHeading
             num="01"
             tag="Early Access Feedback"
@@ -393,7 +393,7 @@ export default function Landing() {
         </section>
 
         {/* ── 3. Problem Section ────────────────────────────────── */}
-        <section className="py-24 max-w-7xl mx-auto px-6">
+        <section className="fc-defer py-24 max-w-7xl mx-auto px-6">
           <SectionHeading
             num="02"
             tag="The Dataset Challenge"
@@ -433,7 +433,7 @@ export default function Landing() {
         </section>
 
         {/* ── 3.5 Use Cases / Who It's For ─────────────────────── */}
-        <section className="py-24 bg-ink/[0.03] border-y border-ink/[0.05]">
+        <section className="fc-defer py-24 bg-ink/[0.03] border-y border-ink/[0.05]">
           <div className="max-w-7xl mx-auto px-6">
             <SectionHeading
               num="03"
@@ -471,7 +471,7 @@ export default function Landing() {
         </section>
 
         {/* ── 4. AI Solution Section (Live-loop pipeline) ──────── */}
-        <section className="py-24 relative">
+        <section className="fc-defer py-24 relative">
           <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             
             {/* Left Info Columns */}
@@ -569,7 +569,7 @@ export default function Landing() {
         </section>
 
         {/* ── 5. Features Grid Section ──────────────────────────── */}
-        <section id="features" className="py-24 max-w-7xl mx-auto px-6">
+        <section id="features" className="fc-defer py-24 max-w-7xl mx-auto px-6">
           <SectionHeading
             num="05"
             tag="Ingestion Suite"
@@ -607,7 +607,7 @@ export default function Landing() {
         <FreedomSection />
 
         {/* ── 7. Before/After Showcase Section ──────────────────── */}
-        <section ref={sliderSectionRef} className="py-24 max-w-6xl mx-auto px-6 text-center space-y-10">
+        <section ref={sliderSectionRef} className="fc-defer py-24 max-w-6xl mx-auto px-6 text-center space-y-10">
           <SectionHeading
             num="06"
             tag="Interactive Demo"
@@ -677,7 +677,7 @@ export default function Landing() {
         <GallerySection />
 
         {/* ── 8. Upload Modes Section ───────────────────────────── */}
-        <section className="py-24 bg-ink/[0.03] border-y border-ink/[0.05]">
+        <section className="fc-defer py-24 bg-ink/[0.03] border-y border-ink/[0.05]">
           <div className="max-w-7xl mx-auto px-6">
             <SectionHeading
               num="07"
@@ -716,7 +716,7 @@ export default function Landing() {
         </section>
 
         {/* ── 8.5 Pricing Section ──────────────────────────────── */}
-        <section id="pricing" className="py-24 max-w-5xl mx-auto px-6">
+        <section id="pricing" className="fc-defer py-24 max-w-5xl mx-auto px-6">
           <SectionHeading
             num="08"
             tag="Pricing"
@@ -811,7 +811,7 @@ export default function Landing() {
         </section>
 
         {/* ── 9. Dashboard Preview Section ──────────────────────── */}
-        <section className="py-24 bg-ink/[0.03] border-y border-ink/[0.05]">
+        <section className="fc-defer py-24 bg-ink/[0.03] border-y border-ink/[0.05]">
           <div className="max-w-7xl mx-auto px-6">
             <SectionHeading
               num="09"
@@ -902,7 +902,7 @@ export default function Landing() {
         </section>
 
         {/* ── 10. Admin + Moderator Preview Section ─────────────── */}
-        <section className="py-24">
+        <section className="fc-defer py-24">
           <div className="max-w-7xl mx-auto px-6">
             <SectionHeading
               num="10"
@@ -982,7 +982,7 @@ export default function Landing() {
         </section>
 
         {/* ── 11. Security + Logs Section ──────────────────────── */}
-        <section id="security" className="py-24 bg-ink/[0.03] border-y border-ink/[0.05]">
+        <section id="security" className="fc-defer py-24 bg-ink/[0.03] border-y border-ink/[0.05]">
           <div className="max-w-7xl mx-auto px-6">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               
@@ -1061,7 +1061,7 @@ export default function Landing() {
         </section>
 
         {/* ── 11.5 FAQ Section ─────────────────────────────────── */}
-        <section id="faq" className="py-24 max-w-3xl mx-auto px-6">
+        <section id="faq" className="fc-defer py-24 max-w-3xl mx-auto px-6">
           <SectionHeading
             num="12"
             tag="FAQ"
@@ -1073,7 +1073,7 @@ export default function Landing() {
         </section>
 
         {/* ── 11.7 API / Integrations Teaser ───────────────────── */}
-        <section className="py-24 bg-ink/[0.03] border-y border-ink/[0.05]">
+        <section className="fc-defer py-24 bg-ink/[0.03] border-y border-ink/[0.05]">
           <div className="max-w-4xl mx-auto px-6">
             <SectionHeading
               num="13"
@@ -1116,7 +1116,7 @@ export default function Landing() {
         </section>
 
         {/* ── 12. Final CTA Section ─────────────────────────────── */}
-        <section id="contact" className="py-28 relative overflow-hidden flex flex-col items-center">
+        <section id="contact" className="fc-defer py-28 relative overflow-hidden flex flex-col items-center">
           {/* Subtle glowing orb */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full blur-[140px] pointer-events-none opacity-20"
             style={{ background: 'radial-gradient(circle, #F97316 0%, #EA580C 100%)' }} />

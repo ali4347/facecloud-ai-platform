@@ -36,6 +36,12 @@
     <meta name="theme-color" content="#050816" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Page speed: the hero picture (the largest thing on the first screen) starts downloading at once, sized for the screen, and the fonts
+         load without holding the page back (one request instead of four chained @imports in the CSS; text shows in a fallback font meanwhile). -->
+    <link rel="preload" as="image" type="image/webp" href="/videos/facecloud-hero-sunset-poster-640.webp" media="(max-width: 767px)" />
+    <link rel="preload" as="image" type="image/webp" href="/videos/facecloud-hero-sunset-poster-1280.webp" media="(min-width: 768px)" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&amp;family=Silkscreen:wght@400;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&amp;family=Silkscreen:wght@400;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" /></noscript>
 
     <!-- Organization Schema -->
     <script type="application/ld+json">
@@ -64,9 +70,45 @@
     </script>
 
     <!-- Page-specific structured data (breadcrumbs, FAQ, people, contact) is added per page: src/lib/structuredData.ts -->
+    <!-- First paint without waiting for JavaScript: on the home page (dark appearance, the default) the hero's text is drawn straight from this
+         HTML; the app replaces it with the real, animated hero as soon as it starts. Other pages and the light appearance never show it. -->
+    <script>
+      try {
+        if (location.pathname === '/' && localStorage.getItem('facecloud_theme') !== 'light') document.documentElement.classList.add('fc-boot-on')
+      } catch (e) {
+        if (location.pathname === '/') document.documentElement.classList.add('fc-boot-on')
+      }
+    </script>
+    <style>
+      .fc-boot { display: none; }
+      html.fc-boot-on body { background: #000; margin: 0; }
+      html.fc-boot-on .fc-boot {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; box-sizing: border-box;
+        min-height: 100vh; min-height: 100svh; padding: 96px 24px 64px; text-align: center; color: #fff;
+        font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: linear-gradient(180deg, rgba(0,0,0,.30), rgba(0,0,0,.18) 45%, rgba(0,0,0,.45)), #000 url('/videos/facecloud-hero-sunset-poster-640.webp') center / cover no-repeat;
+      }
+      @media (min-width: 768px) {
+        html.fc-boot-on .fc-boot { background-image: linear-gradient(180deg, rgba(0,0,0,.30), rgba(0,0,0,.18) 45%, rgba(0,0,0,.45)), url('/videos/facecloud-hero-sunset-poster-1280.webp'); }
+      }
+      .fc-boot-tag { margin: 0; font: 700 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .22em; text-transform: uppercase; color: rgba(255,255,255,.75); }
+      .fc-boot h1 { margin: 0; max-width: 56rem; font-size: 36px; line-height: 1.15; font-weight: 800; letter-spacing: -0.025em; }
+      .fc-boot h1 span { display: block; }
+      .fc-boot h1 mark { display: inline-block; background: #F97316; color: #fff; padding: 4px 8px; }
+      .fc-boot-text { margin: 0; max-width: 42rem; font-size: 14px; line-height: 28px; color: rgba(255,255,255,.6); }
+      @media (min-width: 768px) {
+        .fc-boot-tag { font-size: 11px; }
+        .fc-boot h1 { font-size: 56px; }
+        .fc-boot-text { font-size: 15px; }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="fc-boot" aria-hidden="true">
+      <p class="fc-boot-tag">AI Face Enhancement&nbsp;•&nbsp;Validation&nbsp;•&nbsp;Identity Grouping</p>
+      <h1><span>A new way to enhance</span><span>and organize <mark>facial images</mark></span></h1>
+      <p class="fc-boot-text">Upload single images, multiple photos, or ZIP files. FaceCloud improves low-light images with Zero-DCE, validates face quality, groups identities into person folders, and generates secure downloads.</p>
+    </div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,102 +1,106 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { AppShell } from './components/layout/AppShell'
+const AppShell = lazy(() => import('./components/layout/AppShell').then(m => ({ default: m.AppShell })))
 import { ProtectedRoute } from './components/layout/ProtectedRoute'
-import { ModeratorAccessGate } from './components/layout/ModeratorAccessGate'
+const ModeratorAccessGate = lazy(() => import('./components/layout/ModeratorAccessGate').then(m => ({ default: m.ModeratorAccessGate })))
 
 // Public & Auth pages
 import Landing from './pages/Landing'
-import About from './pages/About'
-import Contact from './pages/Contact'
-import ModeratorRole from './pages/ModeratorRole'
-import Login from './pages/Login'
-import Register from './pages/Register'
-import VerifyEmail from './pages/VerifyEmail'
-import ForgotPassword from './pages/ForgotPassword'
-import ResetPassword from './pages/ResetPassword'
-import VerifyEmailChange from './pages/VerifyEmailChange'
-import Unauthorized from './pages/Unauthorized'
-import AdminLogin from './pages/admin/AdminLogin'
-import ModeratorLogin from './pages/moderator/ModeratorLogin'
+const About = lazy(() => import('./pages/About'))
+const Contact = lazy(() => import('./pages/Contact'))
+const ModeratorRole = lazy(() => import('./pages/ModeratorRole'))
+const Login = lazy(() => import('./pages/Login'))
+const Register = lazy(() => import('./pages/Register'))
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
+const VerifyEmailChange = lazy(() => import('./pages/VerifyEmailChange'))
+const Unauthorized = lazy(() => import('./pages/Unauthorized'))
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
+const ModeratorLogin = lazy(() => import('./pages/moderator/ModeratorLogin'))
 
 // User pages
-import Dashboard from './pages/user/Dashboard'
-import UploadCenter from './pages/user/UploadCenter'
-import UploadSingle from './pages/user/UploadSingle'
-import UploadMultiple from './pages/user/UploadMultiple'
-import UploadZip from './pages/user/UploadZip'
-import ProcessingPage from './pages/user/ProcessingPage'
-import Albums from './pages/user/Albums'
-import AlbumDetail from './pages/user/AlbumDetail'
-import Trash from './pages/user/Trash'
-import Duplicates from './pages/user/Duplicates'
-import Moments, { EventDetail, MemoryDetail } from './pages/user/Moments'
-import Search from './pages/user/Search'
-import FolderHistory from './pages/user/FolderHistory'
-import ComparePage from './pages/user/ComparePage'
-import MyImages from './pages/user/MyImages'
-import ImageDetail from './pages/user/ImageDetail'
-import PhotoEditor from './pages/user/PhotoEditor'
-import PersonReview from './pages/user/PersonReview'
-import IdentityGroups from './pages/user/IdentityGroups'
-import GroupDetail from './pages/user/GroupDetail'
-import Downloads from './pages/user/Downloads'
-import Notifications from './pages/user/Notifications'
-import ActivityLogs from './pages/user/ActivityLogs'
-import Settings from './pages/user/Settings'
-import LiveEnhancement from './pages/user/LiveEnhancement'
-import ProcessingJobs from './pages/user/ProcessingJobs'
+const Dashboard = lazy(() => import('./pages/user/Dashboard'))
+const UploadCenter = lazy(() => import('./pages/user/UploadCenter'))
+const UploadSingle = lazy(() => import('./pages/user/UploadSingle'))
+const UploadMultiple = lazy(() => import('./pages/user/UploadMultiple'))
+const UploadZip = lazy(() => import('./pages/user/UploadZip'))
+const ProcessingPage = lazy(() => import('./pages/user/ProcessingPage'))
+const Albums = lazy(() => import('./pages/user/Albums'))
+const AlbumDetail = lazy(() => import('./pages/user/AlbumDetail'))
+const Trash = lazy(() => import('./pages/user/Trash'))
+const Duplicates = lazy(() => import('./pages/user/Duplicates'))
+const Moments = lazy(() => import('./pages/user/Moments'))
+const EventDetail = lazy(() => import('./pages/user/Moments').then(m => ({ default: m.EventDetail })))
+const MemoryDetail = lazy(() => import('./pages/user/Moments').then(m => ({ default: m.MemoryDetail })))
+const Search = lazy(() => import('./pages/user/Search'))
+const FolderHistory = lazy(() => import('./pages/user/FolderHistory'))
+const ComparePage = lazy(() => import('./pages/user/ComparePage'))
+const MyImages = lazy(() => import('./pages/user/MyImages'))
+const ImageDetail = lazy(() => import('./pages/user/ImageDetail'))
+const PhotoEditor = lazy(() => import('./pages/user/PhotoEditor'))
+const PersonReview = lazy(() => import('./pages/user/PersonReview'))
+const IdentityGroups = lazy(() => import('./pages/user/IdentityGroups'))
+const GroupDetail = lazy(() => import('./pages/user/GroupDetail'))
+const Downloads = lazy(() => import('./pages/user/Downloads'))
+const Notifications = lazy(() => import('./pages/user/Notifications'))
+const ActivityLogs = lazy(() => import('./pages/user/ActivityLogs'))
+const Settings = lazy(() => import('./pages/user/Settings'))
+const LiveEnhancement = lazy(() => import('./pages/user/LiveEnhancement'))
+const ProcessingJobs = lazy(() => import('./pages/user/ProcessingJobs'))
 
 // Admin pages
-import AdminOverview from './pages/admin/AdminOverview'
-import OrganizationHome from './pages/user/OrganizationHome'
-import OwnerOverview from './pages/owner/OwnerOverview'
-import OwnerUsers from './pages/owner/OwnerUsers'
-import OwnerModerator from './pages/owner/OwnerModerator'
-import OwnerSettings from './pages/owner/OwnerSettings'
-import { OwnerAccessGate } from './lib/ownerPanel'
-import { MemberAccessGate, MemberDashboardRedirect } from './lib/memberWorkspace'
-import MemberOverview from './pages/workspace/MemberOverview'
-import MemberPhotos from './pages/workspace/MemberPhotos'
-import MemberUpload from './pages/workspace/MemberUpload'
-import MemberOrganization from './pages/user/MemberOrganization'
-import LeaveRequests from './pages/moderator/LeaveRequests'
-import OrganizationDetail from './pages/admin/OrganizationDetail'
-import Organizations from './pages/admin/Organizations'
-import InvitationAccept from './pages/InvitationAccept'
-import AcceptInvitation from './pages/AcceptInvitation'
-import IdentityReview from './pages/moderator/IdentityReview'
-import ModerationLogs from './pages/moderator/ModerationLogs'
-import RejectedImages from './pages/moderator/RejectedImages'
-import Statistics from './pages/admin/Statistics'
-import UsersPage from './pages/admin/Users'
-import AuditLogs from './pages/admin/AuditLogs'
-import Security from './pages/admin/Security'
-import Moderators from './pages/admin/Moderators'
-import ModerationOverview from './pages/admin/ModerationOverview'
-import Invitations from './pages/admin/Invitations'
-import SystemMonitoring from './pages/admin/SystemMonitoring'
-import UploadStatistics from './pages/admin/UploadStatistics'
-import RejectionSummary from './pages/admin/RejectionSummary'
-import ImageMonitoring from './pages/admin/ImageMonitoring'
-import PrivacyAudit from './pages/admin/PrivacyAudit'
-import ContactInbox from './pages/admin/ContactInbox'
+const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'))
+const OrganizationHome = lazy(() => import('./pages/user/OrganizationHome'))
+const OwnerOverview = lazy(() => import('./pages/owner/OwnerOverview'))
+const OwnerUsers = lazy(() => import('./pages/owner/OwnerUsers'))
+const OwnerModerator = lazy(() => import('./pages/owner/OwnerModerator'))
+const OwnerSettings = lazy(() => import('./pages/owner/OwnerSettings'))
+const OwnerAccessGate = lazy(() => import('./lib/ownerPanel').then(m => ({ default: m.OwnerAccessGate })))
+const MemberAccessGate = lazy(() => import('./lib/memberWorkspace').then(m => ({ default: m.MemberAccessGate })))
+const MemberDashboardRedirect = lazy(() => import('./lib/memberWorkspace').then(m => ({ default: m.MemberDashboardRedirect })))
+const MemberOverview = lazy(() => import('./pages/workspace/MemberOverview'))
+const MemberPhotos = lazy(() => import('./pages/workspace/MemberPhotos'))
+const MemberUpload = lazy(() => import('./pages/workspace/MemberUpload'))
+const MemberOrganization = lazy(() => import('./pages/user/MemberOrganization'))
+const LeaveRequests = lazy(() => import('./pages/moderator/LeaveRequests'))
+const OrganizationDetail = lazy(() => import('./pages/admin/OrganizationDetail'))
+const Organizations = lazy(() => import('./pages/admin/Organizations'))
+const InvitationAccept = lazy(() => import('./pages/InvitationAccept'))
+const AcceptInvitation = lazy(() => import('./pages/AcceptInvitation'))
+const IdentityReview = lazy(() => import('./pages/moderator/IdentityReview'))
+const ModerationLogs = lazy(() => import('./pages/moderator/ModerationLogs'))
+const RejectedImages = lazy(() => import('./pages/moderator/RejectedImages'))
+const Statistics = lazy(() => import('./pages/admin/Statistics'))
+const UsersPage = lazy(() => import('./pages/admin/Users'))
+const AuditLogs = lazy(() => import('./pages/admin/AuditLogs'))
+const Security = lazy(() => import('./pages/admin/Security'))
+const Moderators = lazy(() => import('./pages/admin/Moderators'))
+const ModerationOverview = lazy(() => import('./pages/admin/ModerationOverview'))
+const Invitations = lazy(() => import('./pages/admin/Invitations'))
+const SystemMonitoring = lazy(() => import('./pages/admin/SystemMonitoring'))
+const UploadStatistics = lazy(() => import('./pages/admin/UploadStatistics'))
+const RejectionSummary = lazy(() => import('./pages/admin/RejectionSummary'))
+const ImageMonitoring = lazy(() => import('./pages/admin/ImageMonitoring'))
+const PrivacyAudit = lazy(() => import('./pages/admin/PrivacyAudit'))
+const ContactInbox = lazy(() => import('./pages/admin/ContactInbox'))
 
 // Moderator pages
-import ModeratorDashboard from './pages/moderator/ModeratorDashboard'
-import ReviewQueue from './pages/moderator/ReviewQueue'
-import ModeratorImageReview from './pages/moderator/ModeratorImageReview'
-import ModeratorAudit from './pages/moderator/ModeratorAudit'
-import ModeratorSettings from './pages/moderator/ModeratorSettings'
-import AdminSettings from './pages/admin/AdminSettings'
-import MemberManagement from './pages/moderator/MemberManagement'
-import BatchManagement from './pages/moderator/BatchManagement'
-import NotificationCenter from './pages/moderator/NotificationCenter'
-import DownloadRequestQueue from './pages/moderator/DownloadRequestQueue'
-import DownloadRequestReview from './pages/moderator/DownloadRequestReview'
-import DownloadRequests from './pages/user/DownloadRequests'
-import DownloadRequestDetail from './pages/user/DownloadRequestDetail'
-import ReportsExports from './pages/moderator/ReportsExports'
-import NotFound from './pages/NotFound'
+const ModeratorDashboard = lazy(() => import('./pages/moderator/ModeratorDashboard'))
+const ReviewQueue = lazy(() => import('./pages/moderator/ReviewQueue'))
+const ModeratorImageReview = lazy(() => import('./pages/moderator/ModeratorImageReview'))
+const ModeratorAudit = lazy(() => import('./pages/moderator/ModeratorAudit'))
+const ModeratorSettings = lazy(() => import('./pages/moderator/ModeratorSettings'))
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'))
+const MemberManagement = lazy(() => import('./pages/moderator/MemberManagement'))
+const BatchManagement = lazy(() => import('./pages/moderator/BatchManagement'))
+const NotificationCenter = lazy(() => import('./pages/moderator/NotificationCenter'))
+const DownloadRequestQueue = lazy(() => import('./pages/moderator/DownloadRequestQueue'))
+const DownloadRequestReview = lazy(() => import('./pages/moderator/DownloadRequestReview'))
+const DownloadRequests = lazy(() => import('./pages/user/DownloadRequests'))
+const DownloadRequestDetail = lazy(() => import('./pages/user/DownloadRequestDetail'))
+const ReportsExports = lazy(() => import('./pages/moderator/ReportsExports'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 
 import { ScrollToTop } from './components/layout/ScrollToTop'
 import { RouteSeo } from './components/seo/RouteSeo'
@@ -106,6 +110,8 @@ export default function App() {
     <BrowserRouter>
       <ScrollToTop />
       <RouteSeo />
+      {/* Every page except the landing page is its own file, loaded when it is first opened: the first visit downloads far less JavaScript. */}
+      <Suspense fallback={<div className="min-h-screen" aria-busy="true" />}>
       <Routes>
         {/* Public Marketing & Auth */}
         <Route path="/" element={<Landing />} />
@@ -293,6 +299,7 @@ export default function App() {
         {/* Fallback 404 handler */}
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }
