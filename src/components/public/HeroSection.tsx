@@ -85,9 +85,11 @@ export function HeroSection() {
       <div className="relative z-10 text-center max-w-5xl mx-auto flex flex-col items-center justify-center w-full gap-10">
 
         {/* ── Tagline ────────────────────────────────────────── */}
+        {/* The hero text is visible from the first frame (it only slides into place): text that fades in from nothing would only count as
+            painted after the animation, which made the page look slow to page-speed tools on phones. */}
         <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ y: 10 }}
+          animate={{ y: 0 }}
           transition={{ delay: 0.15, duration: 0.7 }}
           className="text-ink/75 text-[10px] md:text-[11px] font-mono font-bold tracking-[0.22em] uppercase"
         >
@@ -102,13 +104,13 @@ export function HeroSection() {
           variants={{ hidden: {}, visible: { transition: { staggerChildren: prefersReduced ? 0 : stagger } } }}
         >
           <motion.span
-            variants={{ hidden: { opacity: 0, y: 24 }, visible: { opacity: 1, y: 0, transition: { duration: 1, ease: [0.16, 1, 0.3, 1] } } }}
+            variants={{ hidden: { y: 24 }, visible: { y: 0, transition: { duration: 1, ease: [0.16, 1, 0.3, 1] } } }}
             className="block text-ink"
           >
             <ScrambleText text="A new way to enhance" />
           </motion.span>
           <motion.span
-            variants={{ hidden: { opacity: 0, y: 24 }, visible: { opacity: 1, y: 0, transition: { duration: 1, ease: [0.16, 1, 0.3, 1] } } }}
+            variants={{ hidden: { y: 24 }, visible: { y: 0, transition: { duration: 1, ease: [0.16, 1, 0.3, 1] } } }}
             className="block"
           >
             <span className="text-ink">and organize </span>
@@ -120,8 +122,8 @@ export function HeroSection() {
 
         {/* ── Supporting paragraph ───────────────────────────── */}
         <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ y: 20 }}
+          animate={{ y: 0 }}
           transition={{ delay: 0.25, duration: 0.8 }}
           className="max-w-2xl text-ink/60 text-sm md:text-[15px] leading-7"
         >

@@ -1,8 +1,4 @@
 /* ─── Google Fonts ──────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -1661,4 +1657,11 @@ html[data-theme='light'] .fc-app .upload-dropzone:hover,
 html[data-theme='light'] .fc-app .upload-dropzone.drag-active {
   background: rgb(var(--a-accent-tint));
   border-color: rgb(var(--a-accent));
+}
+
+/* Page speed: a landing-page section below the first screen is not laid out or painted until it nears the viewport (the browser keeps a
+   placeholder height for it), so a phone does far less work before the hero shows. */
+.fc-defer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
 }

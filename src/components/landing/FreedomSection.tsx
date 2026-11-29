@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import Hls from 'hls.js';
 import { ScrambleText } from '../animation/ScrambleText';
 import { useAppearance } from '../../lib/theme';
 
@@ -36,34 +35,48 @@ function HlsVideo() {
 
     if (!video) return;
 
-    if (Hls.isSupported()) {
-      const hls = new Hls({
+    // The stream (and the 400 KB hls.js player) is only fetched when the section comes near the screen, so the first view of the page stays light.
+    let hls: { destroy(): void } | null = null;
+    let cancelled = false;
+
+    const start = async () => {
+      if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = HLS_SRC;
+        video.play().catch(() => {});
+        return;
+      }
+      const { default: Hls } = await import('hls.js');
+      if (cancelled || !Hls.isSupported()) return;
+      const player = new Hls({
         startLevel: -1,
         capLevelToPlayerSize: false,
         maxMaxBufferLength: 60,
         enableWorker: true,
       });
-
-      hls.loadSource(HLS_SRC);
-      hls.attachMedia(video);
-
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        if (hls.levels.length > 0) {
-          hls.currentLevel = hls.levels.length - 1;
+      hls = player;
+      player.loadSource(HLS_SRC);
+      player.attachMedia(video);
+      player.on(Hls.Events.MANIFEST_PARSED, () => {
+        if (player.levels.length > 0) {
+          player.currentLevel = player.levels.length - 1;
         }
-
         video.play().catch(() => {});
       });
+    };
 
-      return () => {
-        hls.destroy();
-      };
-    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        void start();
+      }
+    }, { rootMargin: '300px 0px' });
+    observer.observe(video);
 
-    if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.src = HLS_SRC;
-      video.play().catch(() => {});
-    }
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+      hls?.destroy();
+    };
   }, []);
 
   return (
