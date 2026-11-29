@@ -17,7 +17,9 @@ export function ProtectedRoute({ children, allowedRole }: ProtectedRouteProps) {
   
   if (!sessionStr) {
     // Redirect to corresponding login route with expired flag if there was a prior session
-    const hadSession = !!document.cookie || !!localStorage.getItem(wasSignedInKey(allowedRole))
+    // Only this portal's own "was signed in" mark counts. Cookies are not a sign of a session: a browser shares them between every port of
+    // localhost (another local app's cookie showed "Your session has expired" to a person who had never signed in here).
+    const hadSession = !!localStorage.getItem(wasSignedInKey(allowedRole))
     const state = hadSession ? { sessionExpired: true } : undefined
     if (allowedRole === 'admin') {
       return <Navigate to="/admin/login" state={state ?? { from: location }} replace />
