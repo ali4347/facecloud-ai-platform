@@ -201,6 +201,18 @@ The complete route configuration as specified in [App.tsx](file:///Users/Ali/Dow
 
 * `/dashboard/organization` (My Organization: for the owner of an organization only, listed in the sidebar when you own one. People and plan seats, roles, invitations, what moderators see, branding (name, colour, logo), recent activity, and an export of the organization's data)
 
+### Organization Owner Panel (under `/owner`)
+
+The owner of an organization signs in on the ordinary sign-in page and lands here (anyone who owns no organization is sent to `/dashboard`). It is the owner's own console, separate from their personal workspace (`/dashboard`, linked at the bottom of the menu). Plans count **users** in total (owner, moderator and users; waiting invitations hold a place): Free 5, Team 25, Enterprise 100. Each organization has **one moderator**, appointed by the owner (or the administrator); the owner has every moderator power too.
+
+* `/owner` (Overview: Users `used / limit`, Moderator `x of 1`, Waiting to join, Plan; recent activity; when an organization has more moderators than allowed, a notice asks the owner to choose one)
+* `/owner/users` (add a user or the moderator by e-mail; everyone with role Owner / Moderator / User; make user or moderator, deactivate, remove; waiting invitations with resend and cancel)
+* `/owner/moderator` (the moderator: invite one by e-mail or choose one of the users; replace them; "Keep this moderator" when there are several, which makes the others ordinary users)
+* `/owner/queue`, `/owner/images/:id`, `/owner/batches`, `/owner/rejected` (photo review, uploads, rejected photos: the moderator's pages, working on the owner's organization)
+* `/owner/download-requests`, `/owner/download-requests/:id`, `/owner/leave-requests` (the owner decides like the moderator; nobody decides their own request)
+* `/owner/reports`, `/owner/logs`, `/owner/audit`, `/owner/notifications`, `/owner/settings` (reports, decision log, activity and audit, notifications, name / what the moderator sees / branding / data export)
+* `/dashboard/organization` sends an owner to `/owner`; a reviewer's notification link (`/moderator/…`) read in the user portal opens in the Owner Panel. Backend: PR #187 (owner powers, one moderator, total-user seats).
+
 ### Moderator Routes (under `/moderator`)
 * `/moderator` (Dashboard: overdue and due-soon counts against the review deadline, unassigned work, oldest waiting review, and per-moderator performance over a 7/30/90-day window)
 * `/moderator/queue` (Review queue: the photo under review shown as a thumbnail, filters by status, source, assignment and overdue-only, deadline ordering, claim or release a review so two moderators cannot work the same photo, and bulk approve, reject or escalate)

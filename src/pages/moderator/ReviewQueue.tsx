@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { usePanelBase } from '../../lib/panel'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { ChartCard } from '../../components/ui/ChartCard'
 import { useReviewQueue } from '../../lib/moderationData'
@@ -49,6 +50,7 @@ function DeadlineChip({ review }: { review: ModeratorReview }) {
 }
 
 export default function ReviewQueue() {
+  const base = usePanelBase()
   const [status, setStatus] = useState<'' | ReviewStatus>('')
   const [source, setSource] = useState<'' | ReviewSource>('')
   const [overdueOnly, setOverdueOnly] = useState(false)
@@ -336,7 +338,7 @@ export default function ReviewQueue() {
                       <p className="font-bold text-ink text-xs truncate max-w-[220px]" title={review.image_name}>
                         {isDemo
                           ? (review.image_name || `Review #${review.id}`)
-                          : <Link to={`/moderator/images/${review.id}`} className="hover:underline text-ink">{review.image_name || `Review #${review.id}`}</Link>}
+                          : <Link to={`${base}/images/${review.id}`} className="hover:underline text-ink">{review.image_name || `Review #${review.id}`}</Link>}
                       </p>
                       <p className="text-[10px] text-ink-faint mt-0.5">
                         Review #{review.id} &middot; raised {formatDateTime(review.created_at)}

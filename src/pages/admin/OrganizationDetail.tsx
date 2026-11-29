@@ -80,7 +80,7 @@ export default function OrganizationDetail() {
                   ? <p className="text-base font-bold text-ink mt-1" data-testid="org-detail-seats">{seatSummary(org.usage, org.limits)}</p>
                   : <p className="text-sm text-ink-faint mt-1">Not reported by this server.</p>}
                 <p className="text-[11px] text-ink-mute mt-1">
-                  Moderators {org.usage?.moderators ?? '—'}{org.limits?.moderators != null ? ` of ${org.limits.moderators}` : ''} · Members {org.usage?.members ?? '—'}{org.limits?.members != null ? ` of ${org.limits.members}` : ''}
+                  Moderator {org.usage?.moderators ?? '—'}{org.limits?.moderators != null ? ` of ${org.limits.moderators}` : ''} · Users {org.usage?.users ?? '—'}{org.limits?.users != null ? ` / ${org.limits.users}` : ''}
                 </p>
               </div>
               <div className="fc-card p-5" data-testid="org-detail-people">

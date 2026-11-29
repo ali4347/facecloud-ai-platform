@@ -9,6 +9,15 @@ import { FaceCloudLogo } from '../components/branding/FaceCloudLogo'
 import { saveSession, type Session } from '../lib/session'
 import { safeNext } from '../lib/safeNext'
 import { SigninHostNote } from '../components/ui/SigninHostNote'
+import { listOrganizations } from '../lib/api/organizations'
+
+/** Where a signed-in person starts: the owner of an organization in the Owner Panel, anyone else in their own dashboard. */
+async function startPage(): Promise<string> {
+  try {
+    const all = await listOrganizations()
+    return all.some(o => !o.is_personal && o.membership?.role === 'owner' && o.membership.status === 'active') ? '/owner' : '/dashboard'
+  } catch { return '/dashboard' }   // without the list, the dashboard still works and offers the Owner Panel link
+}
 
 export default function Login() {
   const navigate = useNavigate()
@@ -38,7 +47,7 @@ export default function Login() {
           // Staff accounts sign in on their own pages; this one is for users only.
           setError('This account does not have user access.')
         } else {
-          navigate(next ?? '/dashboard')
+          navigate(next ?? await startPage())
         }
       } catch (err) {
         // The backend answers the same way for wrong password, unverified and

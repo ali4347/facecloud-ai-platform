@@ -227,13 +227,13 @@ describe('moderator: Membership Leave Requests', () => {
     expect(await screen.findByText(/Only an organization moderator can decide leave requests/)).toBeTruthy()
   })
 
-  it('shows the owner a read-only list: no decision buttons', async () => {
+  it('lets the owner decide too: the owner has the moderator powers', async () => {
     moderatorOrgs('owner'); list.mockResolvedValue([leave()])
     page(<LeaveRequests />)
-    expect(await screen.findByTestId('leave-readonly')).toBeTruthy()
     expect(await screen.findByTestId('leave-row-7')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Approve & Suspend Access' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Deny Request' })).toBeNull()
+    expect(screen.queryByTestId('leave-readonly')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Approve & Suspend Access' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Deny Request' })).toBeTruthy()
   })
 
   it('shows an empty state when nothing is pending', async () => {
@@ -245,7 +245,11 @@ describe('moderator: Membership Leave Requests', () => {
 
 describe('notifications for the five leave_request_* events', () => {
   it('the backend links lead somewhere: the moderator list and the member organization page', () => {
+    // Read in the user portal the reviewer's link belongs to the owner: it opens in the Owner Panel.
+    expect(resolveNotificationPath('/moderator/leave-requests')).toBe('/owner/leave-requests')
+    window.history.pushState({}, '', '/moderator/notifications')
     expect(resolveNotificationPath('/moderator/leave-requests')).toBe('/moderator/leave-requests')
+    window.history.pushState({}, '', '/')
     expect(resolveNotificationPath('/dashboard/organization')).toBe('/dashboard/organization')
     expect(resolveNotificationPath('/dashboard/organization?x=1')).toBe('/dashboard/organization?x=1')
     expect(resolveNotificationPath('/somewhere/else')).toBeNull()

@@ -49,6 +49,11 @@ import ProcessingJobs from './pages/user/ProcessingJobs'
 // Admin pages
 import AdminOverview from './pages/admin/AdminOverview'
 import OrganizationHome from './pages/user/OrganizationHome'
+import OwnerOverview from './pages/owner/OwnerOverview'
+import OwnerUsers from './pages/owner/OwnerUsers'
+import OwnerModerator from './pages/owner/OwnerModerator'
+import OwnerSettings from './pages/owner/OwnerSettings'
+import { OwnerAccessGate } from './lib/ownerPanel'
 import LeaveRequests from './pages/moderator/LeaveRequests'
 import OrganizationDetail from './pages/admin/OrganizationDetail'
 import Organizations from './pages/admin/Organizations'
@@ -223,6 +228,36 @@ export default function App() {
           <Route path="reports" element={<ReportsExports />} />
           <Route path="audit" element={<ModeratorAudit />} />
           <Route path="settings" element={<ModeratorSettings />} />
+        </Route>
+
+        {/* Organization Owner Panel: the owner signs in on the ordinary sign-in page; only an owner gets in. The review, upload,
+            download, leave, report and audit pages are the moderator's own pages, here working on the owner's organization. */}
+        <Route
+          path="/owner"
+          element={
+            <ProtectedRoute allowedRole="user">
+              <OwnerAccessGate>
+                <AppShell role="user" panel="owner" />
+              </OwnerAccessGate>
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<OwnerOverview />} />
+          <Route path="users" element={<OwnerUsers />} />
+          <Route path="members" element={<Navigate to="/owner/users" replace />} />
+          <Route path="moderator" element={<OwnerModerator />} />
+          <Route path="queue" element={<ReviewQueue />} />
+          <Route path="images/:id" element={<ModeratorImageReview />} />
+          <Route path="batches" element={<BatchManagement />} />
+          <Route path="rejected" element={<RejectedImages />} />
+          <Route path="download-requests" element={<DownloadRequestQueue />} />
+          <Route path="download-requests/:id" element={<DownloadRequestReview />} />
+          <Route path="leave-requests" element={<LeaveRequests />} />
+          <Route path="reports" element={<ReportsExports />} />
+          <Route path="logs" element={<ModerationLogs />} />
+          <Route path="audit" element={<ModeratorAudit />} />
+          <Route path="notifications" element={<Notifications />} />
+          <Route path="settings" element={<OwnerSettings />} />
         </Route>
 
         {/* Fallback 404 handler */}

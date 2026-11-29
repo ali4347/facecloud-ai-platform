@@ -22,10 +22,9 @@ const tone: Record<string, string> = {
 /** Members of this organization asking to leave. A moderator approves (the membership is suspended) or denies with a reason; the owner reads. */
 function LeaveRequestsLive() {
   const [status, setStatus] = useState('pending')
-  const { organizationId, team } = useModeratorOrganization()
+  const { organizationId } = useModeratorOrganization()
   const { data, loading, error, reload } = useModeratorResource((orgId, signal) => listLeaveRequests(orgId, status, signal), () => [], [status])
   const requests = data ?? []
-  const readOnly = team?.role === 'owner'
   const [approving, setApproving] = useState<LeaveRequest | null>(null)
   const [denying, setDenying] = useState<LeaveRequest | null>(null)
   const [note, setNote] = useState('')
@@ -51,8 +50,7 @@ function LeaveRequestsLive() {
 
   return (
     <div className="page-enter">
-      <PageHeader title="Membership Leave Requests" subtitle="Members ask to leave the organization; you approve (their access is suspended) or deny with a reason." />
-      {readOnly && <p className="mb-4 text-xs text-ink-mute fc-card p-3" data-testid="leave-readonly">You are the owner of this organization, so you can read these requests. A moderator decides them.</p>}
+      <PageHeader title="Leave Requests" subtitle="Users ask to leave the organization; you approve (their access is suspended) or deny with a reason. The organization's moderator and owner both decide." />
       {notice && <p role={notice.bad ? 'alert' : 'status'} className={`mb-4 text-xs rounded-2xl p-3 border ${notice.bad ? 'text-[#F87171] border-[#EF4444]/25 bg-[#EF4444]/10' : 'text-[#10B981] border-[#10B981]/25 bg-[#10B981]/10'}`}>{notice.text}</p>}
       <div className="flex flex-wrap gap-2 mb-5" role="group" aria-label="Filter by status">
         {FILTERS.map(filter => (
@@ -78,7 +76,7 @@ function LeaveRequestsLive() {
       {!loading && !error && requests.length > 0 && (
         <div className="fc-card overflow-x-auto">
           <table className="w-full fc-table text-left">
-            <thead><tr><th>Member</th><th>Email</th><th>Organization</th><th>Requested</th><th>Reason</th><th>Status</th>{!readOnly && <th>Actions</th>}</tr></thead>
+            <thead><tr><th>User</th><th>Email</th><th>Organization</th><th>Requested</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>
               {requests.map(request => (
                 <tr key={request.id} data-testid={`leave-row-${request.id}`}>
@@ -92,7 +90,7 @@ function LeaveRequestsLive() {
                     {request.status !== 'pending' && request.decision_reason && <span className="block text-[10px] text-ink-faint mt-1">“{request.decision_reason}”</span>}
                     {request.admin_override && <span className="block text-[10px] text-ink-faint mt-1">Decided by the administrator</span>}
                   </td>
-                  {!readOnly && (
+                  {(
                     <td>
                       {request.status === 'pending' ? (
                         <div className="flex flex-wrap gap-2">
@@ -137,5 +135,5 @@ function LeaveRequestsLive() {
 }
 
 export default function LeaveRequests() {
-  return <NeedsApi title="Membership Leave Requests" icon={LogOut}><LeaveRequestsLive /></NeedsApi>
+  return <NeedsApi title="Leave Requests" icon={LogOut}><LeaveRequestsLive /></NeedsApi>
 }

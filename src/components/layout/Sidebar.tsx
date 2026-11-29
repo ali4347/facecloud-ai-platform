@@ -6,7 +6,7 @@ import {
   Download, Settings, BarChart3, AlertCircle,
   ClipboardList, Server, UserCog, ShieldCheck, LockKeyhole, Eye, ScrollText,
   HardDrive, X, Bell, Briefcase, LineChart, UsersRound, ImageOff, Building2, ClipboardCheck, Mail, Inbox,
-  FileDown, LogOut } from 'lucide-react'
+  FileDown, LogOut, UserRound } from 'lucide-react'
 import { useOwnedOrganizations } from '../../lib/useOwnedOrganizations'
 import { useApprovalOrganizations } from '../../lib/useApprovalOrganizations'
 import { useMemberOrganizations } from '../../lib/useMemberOrganizations'
@@ -21,6 +21,8 @@ import { useInboxUnread } from '../../lib/useInboxUnread'
 
 interface SidebarProps {
   role: 'user' | 'admin' | 'moderator'
+  /** The organization owner's panel: the user portal's session with the owner's own menu. */
+  panel?: 'owner'
   collapsed?: boolean
   isOpen?: boolean
   onClose?: () => void
@@ -70,7 +72,31 @@ const moderatorNav = [
   { label: 'Settings',             icon: Settings,        to: '/moderator/settings' },
 ]
 
+/** The organization owner's panel: their organization first, then everything a moderator can do, then their own workspace. */
+export const ownerNav = [
+  { label: 'Overview',            icon: LayoutDashboard, to: '/owner' },
+  { label: 'Users',               icon: Users,           to: '/owner/users' },
+  { label: 'Moderator',           icon: ShieldCheck,     to: '/owner/moderator' },
+  { label: 'Photo Review',        icon: Eye,             to: '/owner/queue' },
+  { label: 'Uploads',             icon: Briefcase,       to: '/owner/batches' },
+  { label: 'Rejected Photos',     icon: ImageOff,        to: '/owner/rejected' },
+  { label: 'Download Requests',   icon: FileDown,        to: '/owner/download-requests' },
+  { label: 'Leave Requests',      icon: LogOut,          to: '/owner/leave-requests' },
+  { label: 'Reports',             icon: BarChart3,       to: '/owner/reports' },
+  { label: 'Decision Log',        icon: ClipboardCheck,  to: '/owner/logs' },
+  { label: 'Activity & Audit',    icon: ScrollText,      to: '/owner/audit' },
+  { label: 'Notifications',       icon: Bell,            to: '/owner/notifications' },
+  { label: 'Settings',            icon: Settings,        to: '/owner/settings' },
+  { label: 'My Personal Workspace', icon: UserRound,     to: '/dashboard' },
+]
+
 export const navByRole = { user: userNav, admin: adminNav, moderator: moderatorNav }
+
+const ownerConfig = {
+  label: 'Organization Owner Panel',
+  tagline: 'Run your organization: users, moderator, reviews and requests',
+  navLabel: 'Owner Tools',
+}
 
 const roleConfig = {
   user: {
@@ -97,7 +123,8 @@ const roleHome = {
 }
 
 
-export function Sidebar({ role, isOpen, onClose }: SidebarProps) {
+export function Sidebar({ role, panel, isOpen, onClose }: SidebarProps) {
+  const owner = panel === 'owner'
   const location = useLocation()
   const inboxUnread = useInboxUnread(role === 'admin')          // contact messages and early-access addresses nobody has opened
   // A person who owns an organization also gets its management page, between Downloads and Settings.
@@ -109,15 +136,17 @@ export function Sidebar({ role, isOpen, onClose }: SidebarProps) {
   const { organizations: memberOrgs } = useMemberOrganizations(role === 'user')
   const userExtras = [
     ...(approvalOrgs.length > 0 ? [{ label: 'Download Requests', icon: FileDown, to: '/dashboard/download-requests' }] : []),
-    ...(owned.length > 0 || memberOrgs.length > 0 ? [{ label: 'My Organization', icon: Building2, to: '/dashboard/organization' }] : []),
+    // An owner runs the organization from the Owner Panel; a member's organization page is where they ask to leave.
+    ...(owned.length > 0 ? [{ label: 'Owner Panel', icon: Building2, to: '/owner' }] : memberOrgs.length > 0 ? [{ label: 'My Organization', icon: Building2, to: '/dashboard/organization' }] : []),
   ]
-  const nav = role === 'user' && userExtras.length > 0
+  const nav = owner ? ownerNav : role === 'user' && userExtras.length > 0
     ? [...userNav.slice(0, -1), ...userExtras, userNav[userNav.length - 1]]
     : navByRole[role]
-  const cfg = roleConfig[role]
+  const cfg = owner ? ownerConfig : roleConfig[role]
+  const home = owner ? '/owner' : roleHome[role]
   // Only the user portal shows storage, so only it asks for the figures.
   const dashboard = useUserDashboard()
-  const summary = role === 'user' ? dashboard.data?.summary : null
+  const summary = role === 'user' && !owner ? dashboard.data?.summary : null
 
   // Auto-close on route change for mobile width
   useEffect(() => {
@@ -127,8 +156,8 @@ export function Sidebar({ role, isOpen, onClose }: SidebarProps) {
   }, [location.pathname])
 
   const isCurrent = (to: string) =>
-    to === '/dashboard' || to === '/admin' || to === '/moderator' ? location.pathname === to : location.pathname.startsWith(to)
-  const isHome = (to: string) => to === '/admin' || to === '/dashboard' || to === '/moderator'
+    to === '/dashboard' || to === '/admin' || to === '/moderator' || to === '/owner' ? location.pathname === to : location.pathname.startsWith(to)
+  const isHome = (to: string) => to === '/admin' || to === '/dashboard' || to === '/moderator' || to === '/owner'
   const closeOnPhone = () => { if (window.innerWidth < 1024 && onClose) onClose() }
   const reduced = useReducedMotion()
 
@@ -145,7 +174,7 @@ export function Sidebar({ role, isOpen, onClose }: SidebarProps) {
       {/* ── Desk: an icon rail. The brand mark on top, the account at the foot. ── */}
       {/* --rail-n: how many icons this role has. The stylesheet sizes the icons from it, so a long rail (the administrator's) still fits under the top bar. */}
       <div className="fc-rail hidden lg:flex flex-col items-center px-2.5 py-2.5" style={{ '--rail-n': nav.length } as CSSProperties}>
-        <FaceCloudLogo variant="icon" size="xs" tone="app" showText={false} showSubtitle={false} href={roleHome[role]} priority={true} />
+        <FaceCloudLogo variant="icon" size="xs" tone="app" showText={false} showSubtitle={false} href={home} priority={true} />
         <div className="w-6 border-t border-line/60 my-2" />
         {nav.map(item => {
           const active = isCurrent(item.to)
@@ -185,7 +214,7 @@ export function Sidebar({ role, isOpen, onClose }: SidebarProps) {
               size="sm"
               tone="app"
               showSubtitle={false}
-              href={roleHome[role]}
+              href={home}
               priority={true}
             />
             {onClose && (
@@ -248,7 +277,7 @@ export function Sidebar({ role, isOpen, onClose }: SidebarProps) {
 
         {/* Storage: what the backend can actually answer — how much has been stored. There is no plan
             or quota in the system, so no bar against a limit is drawn. */}
-        {role === 'user' && summary && (
+        {summary && (
           <div className="px-3 pb-2">
             <div className="fc-tile rounded-[18px] p-3">
               <div className="flex items-center gap-2.5">

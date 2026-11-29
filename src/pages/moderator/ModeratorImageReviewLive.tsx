@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { usePanelBase } from '../../lib/panel'
 import { ArrowLeft, Check, GitMerge, Loader2, ShieldAlert, Unlock, UserCheck, Lock, X } from 'lucide-react'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { ChartCard } from '../../components/ui/ChartCard'
@@ -35,6 +36,7 @@ const DIALOG: Record<Action, { title: string; confirm: string; noun: string; req
 }
 
 export function LiveImageReview() {
+  const base = usePanelBase()
   const { id } = useParams<{ id: string }>()
   const reviewId = Number(id)
   const { organizationId } = useModeratorOrganization()
@@ -109,7 +111,7 @@ export function LiveImageReview() {
   return (
     <div className="space-y-6 page-enter">
       <div className="flex items-center gap-3">
-        <Link to="/moderator/queue" aria-label="Back to the queue" className="p-2 rounded-xl hover:bg-surface-mute border border-line text-ink-mute hover:text-ink"><ArrowLeft className="w-4 h-4" /></Link>
+        <Link to={`${base}/queue`} aria-label="Back to the queue" className="p-2 rounded-xl hover:bg-surface-mute border border-line text-ink-mute hover:text-ink"><ArrowLeft className="w-4 h-4" /></Link>
         <PageHeader title="Review" subtitle={state.data?.image_name ? `Decide on ${state.data.image_name}` : `Review #${reviewId}`} />
       </div>
 

@@ -92,7 +92,11 @@ describe('grants and refusals', () => {
 describe('notifications', () => {
   it('opens the requester’s and the reviewer’s request pages', () => {
     expect(resolveNotificationPath('/dashboard/download-requests/7')).toBe('/dashboard/download-requests/7')
+    // The owner reads it in the user portal and reviews in the Owner Panel; a moderator stays in the moderator portal.
+    expect(resolveNotificationPath('/moderator/download-requests/7?organization=3')).toBe('/owner/download-requests/7?organization=3')
+    window.history.pushState({}, '', '/moderator/notifications')
     expect(resolveNotificationPath('/moderator/download-requests/7?organization=3')).toBe('/moderator/download-requests/7?organization=3')
+    window.history.pushState({}, '', '/')
     expect(resolveNotificationPath('/dashboard/download-requestsX/7')).toBeNull()
   })
 

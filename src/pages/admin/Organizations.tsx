@@ -22,6 +22,9 @@ import { formatDate } from '../../lib/utils'
 
 const labelClass = 'text-[10px] font-bold uppercase tracking-widest text-ink-faint'
 const PLANS: OrganizationPlan[] = ['free', 'team', 'enterprise']
+/** What each plan allows in total (owner, moderator and users; waiting invitations hold a place): shown with the plan's name. */
+const PLAN_USERS: Record<string, number> = { free: 5, team: 25, enterprise: 100 }
+const planLabel = (p: string) => `${p.charAt(0).toUpperCase() + p.slice(1)} · ${PLAN_USERS[p] ?? '?'} users`
 
 /** "2 of 5", or just "2" when the plan has no limit. */
 const seats = (used: number | undefined, limit: number | null | undefined) => (used === undefined ? '—' : limit === null || limit === undefined ? String(used) : `${used} of ${limit}`)
@@ -176,7 +179,7 @@ export default function Organizations() {
                       <div className="space-y-1.5">
                         <label htmlFor="org-plan" className={labelClass}>Subscription plan</label>
                         <select id="org-plan" className="fc-input" value={plan} onChange={e => setPlan(e.target.value as OrganizationPlan)}>
-                          {PLANS.map(p => <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>)}
+                          {PLANS.map(p => <option key={p} value={p}>{planLabel(p)}</option>)}
                         </select>
                       </div>
                     </div>
@@ -200,7 +203,7 @@ export default function Organizations() {
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full fc-table">
-                      <thead><tr><th>Organization</th><th>Owner</th><th>People</th><th>Moderators</th><th>Plan</th><th>Status</th><th>Actions</th></tr></thead>
+                      <thead><tr><th>Organization</th><th>Owner</th><th>Users</th><th>Moderator</th><th>Plan</th><th>Status</th><th>Actions</th></tr></thead>
                       <tbody>
                         {rows.map(o => (
                           <tr key={o.id}>
@@ -253,7 +256,7 @@ export default function Organizations() {
             <h2 className="text-base font-bold text-ink">Edit {editing.name}</h2>
             <div className="space-y-1.5"><label htmlFor="edit-org-name" className={labelClass}>Name</label><input id="edit-org-name" className="fc-input" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} maxLength={150} required /></div>
             <div className="space-y-1.5"><label htmlFor="edit-org-plan" className={labelClass}>Plan</label>
-              <select id="edit-org-plan" className="fc-input text-ink" value={form.plan} onChange={e => setForm(f => ({ ...f, plan: e.target.value as OrganizationPlan }))}>{PLANS.map(p => <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>)}</select>
+              <select id="edit-org-plan" className="fc-input text-ink" value={form.plan} onChange={e => setForm(f => ({ ...f, plan: e.target.value as OrganizationPlan }))}>{PLANS.map(p => <option key={p} value={p}>{planLabel(p)}</option>)}</select>
               <p className="text-[10px] text-ink-faint">The plan sets how many people it may have in total (owner, moderators and members; waiting invitations hold a seat). A plan too small for the people it has now is refused. Nobody is removed.</p></div>
             <div className="space-y-1.5"><label htmlFor="edit-org-scope" className={labelClass}>What a moderator sees</label>
               <select id="edit-org-scope" className="fc-input text-ink" value={form.scope} onChange={e => setForm(f => ({ ...f, scope: e.target.value as ModeratorDataScope }))}>

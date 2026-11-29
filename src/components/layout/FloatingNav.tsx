@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion'
-import { navByRole } from './Sidebar'
+import { navByRole, ownerNav } from './Sidebar'
 import { cn } from '../../lib/utils'
 import type { Role } from '../../data/mock'
 
@@ -29,8 +29,8 @@ const rubberband = (over: number, size: number, c = 0.55) => (over * size * c) /
  * dragged along the pill; on release it flies with the finger's momentum to
  * the nearest section and opens it.
  */
-export function FloatingNav({ role, onUpload }: { role: Role; onUpload?: () => void }) {
-  const items = navByRole[role]
+export function FloatingNav({ role, panel, onUpload }: { role: Role; panel?: 'owner'; onUpload?: () => void }) {
+  const items = panel === 'owner' ? ownerNav : navByRole[role]
   const location = useLocation()
   const navigate = useNavigate()
   const reduced = useReducedMotion()
