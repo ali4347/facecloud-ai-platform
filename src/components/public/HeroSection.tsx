@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { ArrowRight, Check, Zap, Shield, Users, Download } from 'lucide-react'
+import { ArrowRight, Check, Zap, Shield, Users, Download, MailCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ScrambleText } from '../animation/ScrambleText'
 import { useAppearance } from '../../lib/theme'
@@ -9,12 +9,15 @@ import { submitEarlyAccess } from '../../lib/api/adminInbox'
 import { messageFor } from '../../lib/useApiResource'
 
 const SUBMITTED_TEXT = "You're on the list — we'll be in touch."
+const EARLY_ACCESS_POPUP_TITLE = 'Request received'
+const EARLY_ACCESS_POPUP_TEXT = 'Thank you! You will receive your activation link by email soon.'
+const EARLY_ACCESS_POPUP_ALREADY = 'This e-mail address is already on our list. You will receive your activation link by email soon.'
 
 const STATS = [
   { icon: Zap,      label: 'Zero-DCE Enhancement' },
   { icon: Shield,   label: 'Std Face Validation' },
   { icon: Users,    label: 'Person Folder Matching' },
-  { icon: Download, label: 'Secure ZIP + Report' },
+  { icon: Download, label: 'Enhanced-photo ZIP' },
 ]
 
 export function HeroSection() {
@@ -22,6 +25,7 @@ export function HeroSection() {
   const [submitted, setSubmitted]   = useState(false)
   const [sending, setSending]       = useState(false)
   const [formError, setFormError]   = useState('')
+  const [popup, setPopup]           = useState<null | 'registered' | 'already_registered'>(null)
   const prefersReduced              = useReducedMotion()
   const [appearance]                = useAppearance()
   const light                       = appearance === 'light'
@@ -37,13 +41,15 @@ export function HeroSection() {
     e.preventDefault()
     if (!email.trim() || sending) return
     setFormError('')
+    let outcome: 'registered' | 'already_registered' = 'registered'
     if (USE_API) {
       // The address is kept on the server and shown to the administrators; the demo build only plays the animation.
       setSending(true)
-      try { await submitEarlyAccess(email.trim()) }
+      try { outcome = (await submitEarlyAccess(email.trim())).status === 'already_registered' ? 'already_registered' : 'registered' }
       catch (caught) { setFormError(messageFor(caught)); setSending(false); return }
       setSending(false)
     }
+    setPopup(outcome)
     setSubmitted(true)
     resetTimeoutRef.current = setTimeout(() => {
       setEmail('')
@@ -178,6 +184,7 @@ export function HeroSection() {
               </motion.div>
             )}
           </AnimatePresence>
+          {popup && <EarlyAccessPopup already={popup === 'already_registered'} onClose={() => setPopup(null)} />}
           {formError && <p role="alert" className="mt-2 text-xs text-[#F87171] text-center max-w-[420px]">{formError}</p>}
 
           {/* Demo link */}
@@ -218,6 +225,45 @@ export function HeroSection() {
             </motion.div>
           ))}
         </motion.div>
+      </div>
+    </div>
+  )
+}
+
+/** Shown once the early-access address has been saved: the visitor learns that the activation link comes by e-mail. */
+function EarlyAccessPopup({ already, onClose }: { already: boolean; onClose: () => void }) {
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    buttonRef.current?.focus()
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]"
+      onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="early-access-popup-title"
+        aria-describedby="early-access-popup-text"
+        className="w-full max-w-sm rounded-3xl border border-line bg-surface p-6 text-center shadow-2xl"
+      >
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#F97316]/15">
+          <MailCheck className="h-6 w-6 text-[#F97316]" />
+        </div>
+        <h2 id="early-access-popup-title" className="text-lg font-semibold text-ink">{EARLY_ACCESS_POPUP_TITLE}</h2>
+        <p id="early-access-popup-text" className="mt-2 text-sm text-ink/70">{already ? EARLY_ACCESS_POPUP_ALREADY : EARLY_ACCESS_POPUP_TEXT}</p>
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={onClose}
+          className="mt-5 w-full rounded-full bg-gradient-to-r from-[#F97316] to-[#FB923C] px-5 py-2.5 text-sm font-semibold text-white cursor-pointer"
+        >
+          OK
+        </button>
       </div>
     </div>
   )

@@ -288,7 +288,7 @@ export default function UploadMultipleLive({ embedded = false }: { embedded?: bo
                 </div>
               )}
               {stage === 'done' && results.accepted > 0 && (
-                <p className="text-[11px] text-ink-mute pt-3">The ZIP holds the enhanced version of each accepted photo and a report. The first time, enhancing them takes a few seconds.</p>
+                <p className="text-[11px] text-ink-mute pt-3">The ZIP holds only the enhanced version of each accepted photo. The first time, enhancing them takes a few seconds.</p>
               )}
               {batchId !== null && (
                 <p className="text-[11px] text-ink-mute pt-3">
