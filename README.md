@@ -66,7 +66,7 @@ FaceCloud uses a **Cinematic Dark Liquid-Glass UI** aesthetic:
 ### Landing Page Sections (in order)
 1. **Fullscreen Video Hero** — self-hosted MP4 background video (one seamless crossfaded loop, `facecloud-hero-sunset.mp4`, played at 0.7x; the cursor does not move or zoom it), staggered headline animation with `<ScrambleText>` decodes and orange highlight blocks, inline email waitlist capture, pill badge pop-in.
 2. **Trusted Logos Marquee** — Infinite horizontal scroll of partner logos.
-3. **Stats / Metrics Bar** — 4 animated CountUp counters (detection accuracy, processing time, images processed, RBAC roles).
+3. **Live figures** (`LiveStats`) — up to 4 animated counters read from the backend's database through `GET /api/public/stats/` (no sign-in; backend PR #190): photos processed, faces detected, share of photos with a face found, average processing time (last 30 days), with person folders filling a missing one. Hidden entirely when the figures cannot be loaded or in a demo build; no made-up numbers.
 4. **01 / Early Access Feedback** — Testimonials block with orange hover border shadows.
 5. **02 / Dataset Challenge (Problem Cards)** — 5 problem cards with staggered scroll reveal and icon pop animations.
 6. **03 / Use Cases / Who It's For** — 4 cards: Identity Verification, Event Photography, HR & Onboarding, Enterprise Photo Archives.

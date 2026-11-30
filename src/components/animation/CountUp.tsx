@@ -7,6 +7,8 @@ interface CountUpProps {
   prefix?: string
   duration?: number
   decimals?: number
+  /** Thousands separators (12,480). */
+  grouping?: boolean
   className?: string
 }
 
@@ -20,6 +22,7 @@ export function CountUp({
   prefix = '',
   duration = 2,
   decimals = 0,
+  grouping = false,
   className,
 }: CountUpProps) {
   const ref = useRef<HTMLSpanElement>(null)
@@ -31,9 +34,10 @@ export function CountUp({
   useEffect(() => {
     if (!isInView || hasAnimated.current) return
     hasAnimated.current = true
+    const show = (n: number) => (grouping ? n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : n.toFixed(decimals))
 
     if (prefersReduced) {
-      setDisplay(end.toFixed(decimals))
+      setDisplay(show(end))
       return
     }
 
@@ -46,7 +50,7 @@ export function CountUp({
       const easedProgress = easeOutQuart(progress)
       const current = easedProgress * end
 
-      setDisplay(current.toFixed(decimals))
+      setDisplay(show(current))
 
       if (progress < 1) {
         requestAnimationFrame(tick)
@@ -54,7 +58,7 @@ export function CountUp({
     }
 
     requestAnimationFrame(tick)
-  }, [isInView, end, duration, decimals, prefersReduced])
+  }, [isInView, end, duration, decimals, grouping, prefersReduced])
 
   return (
     <span ref={ref} className={className}>

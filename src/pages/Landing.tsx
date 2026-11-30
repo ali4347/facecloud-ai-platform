@@ -17,9 +17,9 @@ import { HOME_FAQ } from '../content/faqs'
 import { HeroSection } from '../components/public/HeroSection'
 import { RevealOnScroll } from '../components/animation/RevealOnScroll'
 import { StaggerChildren, StaggerItem } from '../components/animation/StaggerChildren'
-import { CountUp } from '../components/animation/CountUp'
 import FreedomSection from '../components/landing/FreedomSection'
 import GallerySection from '../components/landing/GallerySection'
+import { LiveStats } from '../components/landing/LiveStats'
 import MacBookDemoFrame from '../components/landing/MacBookDemoFrame'
 import { ScrambleText } from '../components/animation/ScrambleText'
 
@@ -328,35 +328,8 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* ── 2.5 Stats / Metrics Bar ──────────────────────────── */}
-        <section className="fc-defer py-16 max-w-5xl mx-auto px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              { end: 99.2, suffix: '%',   label: 'Detection Accuracy',    decimals: 1 },
-              { end: 2,    prefix: '<', suffix: 's', label: 'Avg. Processing Time', decimals: 0 },
-              { end: 10000, suffix: '+',  label: 'Images Processed (Testing)', decimals: 0 },
-              { end: 3,    suffix: '-role RBAC', label: 'Access Control', decimals: 0 },
-            ].map((stat, i) => (
-              <RevealOnScroll key={stat.label} delay={i * 0.1}>
-                <div className="fc-panel p-5 text-center space-y-2">
-                  <div className="text-2xl md:text-3xl font-bold text-ink tracking-tight">
-                    <CountUp
-                      end={stat.end}
-                      suffix={stat.suffix}
-                      prefix={stat.prefix}
-                      decimals={stat.decimals}
-                      duration={2.2}
-                    />
-                  </div>
-                  <p className="text-[10px] text-ink-faint font-bold uppercase tracking-wider">{stat.label}</p>
-                </div>
-              </RevealOnScroll>
-            ))}
-          </div>
-          <p className="text-center text-[9px] text-ink-faint mt-4 font-medium">
-            Platform capability figures based on internal testing benchmarks
-          </p>
-        </section>
+        {/* ── 2.5 Live platform figures (from the backend's database; hidden when they cannot be loaded) ── */}
+        <LiveStats />
 
         {/* ── 2.7 Testimonials / Early Feedback ────────────────── */}
         <section className="fc-defer py-24 max-w-7xl mx-auto px-6 border-t border-ink/[0.03]">
