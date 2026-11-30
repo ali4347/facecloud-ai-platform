@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  AlertTriangle, ArrowLeft, Check, Download, Eye, Loader2, RotateCcw, Save, Sparkles, Trash2, Wand2,
+  AlertTriangle, ArrowLeft, Check, Crop, Download, Eye, Loader2, RotateCcw, RotateCcwSquare, RotateCwSquare, Save, Sparkles, Trash2, Wand2,
 } from 'lucide-react'
+import { CropEditor } from '../../components/features/CropEditor'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { ChartCard } from '../../components/ui/ChartCard'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
@@ -12,13 +13,21 @@ import { getImage, getImageThumbnail, type ImageListItem } from '../../lib/api/i
 import { getEnhancementResult, type EnhancementResult } from '../../lib/api/enhancements'
 import {
   activateEdit, createPreview, deleteEdit, downloadEdit, fetchPreviewImage, getEditorConfiguration, getEdit,
-  listEdits, savePreview,
+  geometryOf, listEdits, savePreview, slidersOf,
   type EditIntent, type EditPreview, type EditVersion, type EditorConfiguration, type EditorSettings,
 } from '../../lib/api/editor'
+import {
+  ASPECTS, describeGeometry, fitAspect, frameSize, geometryKey, isNeutralGeometry, lockedRatio, NEUTRAL_GEOMETRY, normalizeGeometry,
+  rotateCrop, STRAIGHTEN_LIMIT, turn, type AspectId, type CropRect, type Geometry,
+} from '../../lib/cropGeometry'
 import { saveBlob } from '../../lib/saveBlob'
 import { formatDateTime } from '../../lib/utils'
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+/** One preview request. `geometry` null renders the whole photo (what the crop screen draws on). */
+type PreviewRequest = { mode: 'manual' | 'auto'; intent?: EditIntent; adjustments?: EditorSettings; geometry?: Geometry | null }
+const NO_GEOMETRY_KEY = geometryKey(null)
 
 /** The sliders, in the groups a photo editor shows them in. */
 const GROUPS: { title: string; hint?: string; names: string[] }[] = [
@@ -62,8 +71,18 @@ export default function PhotoEditor() {
   const [saving, setSaving] = useState(false)
   // What "Auto" said when it found nothing to change, so a click is never met with silence
   const [autoNote, setAutoNote] = useState('')
-  // Every slider still where it starts: a save would only copy the enhanced photo
-  const untouched = config !== null && Object.entries(config.neutral_settings).every(([name, value]) => settings[name] === undefined || settings[name] === value)
+  /* Crop, rotate and straighten. They are drawn on the page while the crop screen is open and sent with the next preview when it closes. */
+  const [geometry, setGeometry] = useState<Geometry>(NEUTRAL_GEOMETRY)
+  const [cropping, setCropping] = useState(false)
+  const [aspect, setAspect] = useState<AspectId>('free')
+  const [straightening, setStraightening] = useState(false)
+  // The newest preview of the whole photo (no geometry), its size, and the geometry of the preview on screen.
+  const [uncroppedUrl, setUncroppedUrl] = useState<string | null>(null)
+  const [photoSize, setPhotoSize] = useState<{ width: number; height: number } | null>(null)
+  const [shownKey, setShownKey] = useState(NO_GEOMETRY_KEY)
+  // Every slider still where it starts and no crop or turn: a save would only copy the enhanced photo
+  const untouched = config !== null && isNeutralGeometry(geometry)
+    && Object.entries(config.neutral_settings).every(([name, value]) => settings[name] === undefined || settings[name] === value)
   const [savedNote, setSavedNote] = useState('')
   const [saveError, setSaveError] = useState('')
   const [versions, setVersions] = useState<EditVersion[]>([])
@@ -76,7 +95,9 @@ export default function PhotoEditor() {
   const sourceVersion = useRef('')
   const urls = useRef<string[]>([])
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const pending = useRef<{ mode: 'manual' | 'auto'; intent?: EditIntent; adjustments?: EditorSettings } | null>(null)
+  const pending = useRef<PreviewRequest | null>(null)
+  // The last sliders or Auto asked for, so a crop change can be rendered with them.
+  const lastRequest = useRef<PreviewRequest | null>(null)
 
   const neutral = config?.neutral_settings ?? {}
   const labels = useMemo(
@@ -121,15 +142,18 @@ export default function PhotoEditor() {
   }, [imageId])
 
   /* ── Previews: one at a time, newest wins ── */
-  const render = useCallback(async (request: { mode: 'manual' | 'auto'; intent?: EditIntent; adjustments?: EditorSettings }, isBase = false) => {
+  const render = useCallback(async (request: PreviewRequest, isBase = false) => {
     if (!result) return
     revision.current += 1
     const mine = revision.current
+    const geometryWanted = normalizeGeometry(request.geometry)
+    lastRequest.current = { mode: request.mode, intent: request.intent, adjustments: request.adjustments }
     setRendering(true); setPreviewError('')
     try {
       const preview = await createPreview(result.id, {
         revision: mine, mode: request.mode, adjustments: request.adjustments, intent: request.intent,
         source_version: sourceVersion.current || undefined,
+        ...(geometryWanted ? { geometry: geometryWanted } : {}),
       })
       sourceVersion.current = preview.source_version
       const blob = await fetchPreviewImage(preview.id)
@@ -137,6 +161,11 @@ export default function PhotoEditor() {
       latest.current = preview
       const url = track(blob)
       setPreviewUrl(url)
+      setShownKey(geometryKey(geometryWanted))
+      if (!geometryWanted) {
+        setUncroppedUrl(url)
+        setPhotoSize({ width: preview.width, height: preview.height })
+      }
       if (isBase) setBaseUrl(url)
       if (request.mode === 'auto' && preview.applied_adjustments) {
         setSettings(current => ({ ...current, ...pickKnown(preview.applied_adjustments, config) }))
@@ -166,7 +195,10 @@ export default function PhotoEditor() {
     }
   }, [result, config, baseUrl, render])
 
-  const schedule = (request: { mode: 'manual'; adjustments: EditorSettings }) => {
+  /** The geometry a preview requested now should carry: none while the crop screen is open (it draws on the whole photo). */
+  const previewGeometry = () => (cropping ? null : normalizeGeometry(geometry))
+
+  const schedule = (request: PreviewRequest) => {
     pending.current = request
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => { const next = pending.current; pending.current = null; if (next) void render(next) }, 600)
@@ -176,7 +208,7 @@ export default function PhotoEditor() {
     const next = { ...settings, [name]: value }
     setSettings(next)
     setSavedNote(''); setAutoNote('')
-    schedule({ mode: 'manual', adjustments: next })
+    schedule({ mode: 'manual', adjustments: next, geometry: previewGeometry() })
   }
 
   const reset = () => {
@@ -185,29 +217,70 @@ export default function PhotoEditor() {
     setSettings(next); setSavedNote(''); setAutoNote('')
     if (timer.current) clearTimeout(timer.current)
     pending.current = null
-    void render({ mode: 'manual', adjustments: next })
+    void render({ mode: 'manual', adjustments: next, geometry: previewGeometry() })
   }
 
   const runAuto = (intent: EditIntent) => {
     if (timer.current) clearTimeout(timer.current)
     pending.current = null
     setSavedNote('')
-    void render({ mode: 'auto', intent })
+    void render({ mode: 'auto', intent, geometry: previewGeometry() })
   }
+
+  /* ── Crop & rotate ── */
+  /** The waiting slider request (or the last one), taken off the timer. */
+  const takeRequest = (): PreviewRequest => {
+    if (timer.current) clearTimeout(timer.current)
+    const next = pending.current ?? lastRequest.current ?? { mode: 'manual', adjustments: settings }
+    pending.current = null
+    return next
+  }
+
+  const startCropping = () => {
+    setCropping(true); setSavedNote(''); setAutoNote('')
+    // The crop screen draws on the whole photo: fetch it when the preview on screen is already cut.
+    if (shownKey !== NO_GEOMETRY_KEY || pending.current) void render({ ...takeRequest(), geometry: null })
+  }
+
+  const finishCropping = () => {
+    setCropping(false); setStraightening(false)
+    const wanted = normalizeGeometry(geometry)
+    if (geometryKey(wanted) !== shownKey || pending.current) void render({ ...takeRequest(), geometry: wanted })
+  }
+
+  const frame = photoSize ? frameSize(photoSize.width, photoSize.height, geometry) : null
+  const ratio = frame ? lockedRatio(aspect, frame.width, frame.height) : null
+
+  const chooseAspect = (id: AspectId) => {
+    setAspect(id)
+    const locked = frame ? lockedRatio(id, frame.width, frame.height) : null
+    if (locked !== null) setGeometry(current => ({ ...current, crop: fitAspect(current.crop, locked) }))
+  }
+
+  const rotate = (direction: 1 | -1) => {
+    setGeometry(current => ({ ...current, rotate: turn(current.rotate, direction), crop: rotateCrop(current.crop, direction) }))
+    // A fixed landscape or portrait shape would flip; keep the turned crop as it is instead.
+    if (aspect !== 'free' && aspect !== 'original' && aspect !== '1:1') setAspect('free')
+  }
+
+  const setCrop = (crop: CropRect) => setGeometry(current => ({ ...current, crop }))
+  const setStraighten = (value: number) => setGeometry(current => ({ ...current, straighten: value }))
+  const resetGeometry = () => { setGeometry(NEUTRAL_GEOMETRY); setAspect('free') }
+  const straightenLimit = config?.geometry?.straighten.maximum ?? STRAIGHTEN_LIMIT
 
   /* ── Save as a new version, at full resolution ── */
   const save = async () => {
     if (!result) return
     setSaving(true); setSaveError(''); setSavedNote('')
     try {
-      // Make sure the preview on screen is for exactly these settings.
-      if (pending.current) {
-        if (timer.current) clearTimeout(timer.current)
-        const next = pending.current; pending.current = null
-        await render(next)
-      }
+      // Make sure the preview on screen is for exactly these settings, crop included.
+      const wanted = normalizeGeometry(geometry)
+      if (cropping) { setCropping(false); setStraightening(false) }
+      const latestKey = () => geometryKey(latest.current ? geometryOf(latest.current.requested_adjustments) : null)
+      if (pending.current || latestKey() !== geometryKey(wanted)) await render({ ...takeRequest(), geometry: wanted })
       const preview = latest.current
       if (!preview) throw new Error('There is no preview to save yet.')
+      if (latestKey() !== geometryKey(wanted)) throw new Error('The preview with your crop could not be made. Try again.')
       let edit = await savePreview(preview.id)
       const deadline = Date.now() + 180_000
       while (edit.status === 'queued' || edit.status === 'processing' || edit.status === 'pending') {
@@ -249,7 +322,12 @@ export default function PhotoEditor() {
     }
   }
 
-  const changedNow = config ? summarise(settings, neutral, labels) : ''
+  const geometryNote = describeGeometry(geometry)
+  const changedNow = config
+    ? [summarise(settings, neutral, labels), geometryNote].filter(part => part && part !== 'No changes').join(' · ') || 'No changes'
+    : ''
+  // While the server renders a new crop, the page shows it cut from the whole photo.
+  const showLocalCrop = !cropping && geometryKey(geometry) !== shownKey && uncroppedUrl !== null
 
   /* ── Screens ── */
   const back = (
@@ -297,10 +375,16 @@ export default function PhotoEditor() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* ── Picture ── */}
         <div className="lg:col-span-7 space-y-4">
-          <ChartCard title="Preview" subtitle={showBefore ? 'Showing your original photo' : changedNow}>
+          <ChartCard title="Preview" subtitle={showBefore ? 'Showing your original photo' : cropping ? 'Drag the edges or corners to crop; drag inside the box to move it' : changedNow}>
             <div className="relative rounded-3xl overflow-hidden border border-line bg-surface-mute min-h-[320px] flex items-center justify-center">
-              {(showBefore ? (originalUrl ?? baseUrl) : previewUrl) ? (
-                <img src={(showBefore ? (originalUrl ?? baseUrl) : previewUrl) as string} alt={showBefore ? 'Your original photo' : 'Preview of your edit'} className="w-full max-h-[70vh] object-contain" />
+              {showBefore && (originalUrl ?? baseUrl) ? (
+                <img src={(originalUrl ?? baseUrl) as string} alt="Your original photo" className="w-full max-h-[70vh] object-contain" />
+              ) : cropping && uncroppedUrl ? (
+                <CropEditor src={uncroppedUrl} geometry={geometry} editing onCrop={setCrop} ratio={ratio} straightening={straightening} alt="Your photo with the crop box" />
+              ) : showLocalCrop ? (
+                <CropEditor src={uncroppedUrl as string} geometry={geometry} editing={false} alt="Preview of your crop" />
+              ) : previewUrl && !cropping ? (
+                <img src={previewUrl} alt="Preview of your edit" className="w-full max-h-[70vh] object-contain" />
               ) : (
                 <Loader2 className="w-6 h-6 animate-spin text-ink-faint" />
               )}
@@ -319,7 +403,8 @@ export default function PhotoEditor() {
                 onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setShowBefore(true) } }}
                 onKeyUp={e => { if (e.key === ' ' || e.key === 'Enter') setShowBefore(false) }}
                 onBlur={() => setShowBefore(false)}
-                className="fc-btn-secondary !py-2 !px-3 text-xs font-bold flex items-center gap-2 select-none cursor-pointer">
+                disabled={cropping}
+                className="fc-btn-secondary !py-2 !px-3 text-xs font-bold flex items-center gap-2 select-none cursor-pointer disabled:opacity-60">
                 <Eye className="w-3.5 h-3.5" />Hold to see the original
               </button>
               <span className="text-[11px] text-ink-faint">Previews are rendered on the server at a reduced size. Saving makes a full-size version.</span>
@@ -346,7 +431,8 @@ export default function PhotoEditor() {
                         {edit.status !== 'completed' && <span className="text-[10px] font-semibold text-ink-faint">{edit.status}</span>}
                       </p>
                       <p className="text-xs text-ink-mute truncate">
-                        {edit.mode === 'auto' ? 'Auto edit' : summarise(edit.requested_adjustments, neutral, labels)}
+                        {[edit.mode === 'auto' ? 'Auto edit' : summarise(slidersOf(edit.requested_adjustments), neutral, labels),
+                          describeGeometry(geometryOf(edit.requested_adjustments))].filter(Boolean).join(' · ')}
                         {edit.output_width && edit.output_height ? ` · ${edit.output_width} × ${edit.output_height}` : ''}
                       </p>
                     </div>
@@ -366,6 +452,65 @@ export default function PhotoEditor() {
 
         {/* ── Controls ── */}
         <div className="lg:col-span-5 space-y-4">
+          <div className="fc-card p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-ink flex items-center gap-2"><Crop className="w-4 h-4 text-accent" />Crop &amp; rotate</p>
+              {cropping ? (
+                <button type="button" onClick={finishCropping} className="fc-btn-primary !py-1.5 !px-4 text-xs font-bold cursor-pointer flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5" />Done
+                </button>
+              ) : (
+                <button type="button" onClick={startCropping} disabled={!previewUrl}
+                  className="fc-btn-secondary !py-1.5 !px-3 text-xs font-bold disabled:opacity-60 cursor-pointer">
+                  {isNeutralGeometry(geometry) ? 'Crop & rotate' : 'Change crop'}
+                </button>
+              )}
+            </div>
+            {!cropping && (
+              <p className="text-[11px] text-ink-faint">{geometryNote || 'Cut the photo to a shape, turn it, or level a tilted horizon.'}</p>
+            )}
+            {cropping && (
+              <div className="space-y-4">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink-faint mb-2">Shape</p>
+                  <div role="radiogroup" aria-label="Crop shape" className="flex flex-wrap gap-2">
+                    {ASPECTS.map(item => (
+                      <button key={item.id} type="button" role="radio" aria-checked={aspect === item.id} onClick={() => chooseAspect(item.id)}
+                        className={`!py-1.5 !px-3 text-xs font-bold cursor-pointer ${aspect === item.id ? 'fc-btn-primary' : 'fc-btn-secondary'}`}>
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => rotate(-1)} className="fc-btn-secondary !py-1.5 !px-3 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                    <RotateCcwSquare className="w-3.5 h-3.5" />Rotate left
+                  </button>
+                  <button type="button" onClick={() => rotate(1)} className="fc-btn-secondary !py-1.5 !px-3 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                    <RotateCwSquare className="w-3.5 h-3.5" />Rotate right
+                  </button>
+                  <button type="button" onClick={resetGeometry} disabled={isNeutralGeometry(geometry)}
+                    className="text-xs font-semibold text-ink-mute hover:text-ink inline-flex items-center gap-1.5 px-2 cursor-pointer disabled:opacity-60">
+                    <RotateCcw className="w-3.5 h-3.5" />Reset crop
+                  </button>
+                </div>
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="ctl-straighten" className="text-xs font-semibold text-ink">Straighten</label>
+                    <span className="text-xs font-mono text-ink-mute tabular-nums">{geometry.straighten > 0 ? '+' : ''}{geometry.straighten.toFixed(1)}°</span>
+                  </div>
+                  <input id="ctl-straighten" type="range" className="w-full accent-orange-500"
+                    min={-straightenLimit} max={straightenLimit} step={0.1} value={geometry.straighten}
+                    onChange={e => setStraighten(Number(e.target.value))}
+                    onPointerDown={() => setStraightening(true)} onPointerUp={() => setStraightening(false)} onPointerCancel={() => setStraightening(false)}
+                    onFocus={() => setStraightening(true)} onBlur={() => setStraightening(false)}
+                    onDoubleClick={() => setStraighten(0)} />
+                  <p className="text-[10px] text-ink-faint">The photo zooms in a little as it turns, so no empty corner shows. Double-click to level it again.</p>
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="fc-card p-5 space-y-4">
             <div>
               <p className="text-sm font-semibold text-ink flex items-center gap-2"><Wand2 className="w-4 h-4 text-accent" />Quick fix</p>
@@ -417,12 +562,12 @@ export default function PhotoEditor() {
 
           <div className="fc-card p-5 space-y-3">
             <button type="button" onClick={() => void save()} disabled={saving || rendering || untouched}
-              title={untouched ? 'Change something first: every slider is still at its starting position.' : undefined}
+              title={untouched ? 'Change something first: every slider is still at its starting position and nothing is cropped.' : undefined}
               className="fc-btn-primary w-full justify-center !py-2.5 text-sm font-bold flex items-center gap-2 disabled:opacity-60 cursor-pointer">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               {saving ? 'Saving full-size version…' : 'Save as new version'}
             </button>
-            {untouched && !saving && <p className="text-[11px] text-ink-faint">Move a slider or try a Quick fix first; saving without a change would only make a copy of the enhanced photo.</p>}
+            {untouched && !saving && <p className="text-[11px] text-ink-faint">Move a slider, crop or try a Quick fix first; saving without a change would only make a copy of the enhanced photo.</p>}
             {savedNote && (
               <div role="status" className="text-xs text-emerald-500 space-y-1.5">
                 <p className="flex items-start gap-1.5"><Check className="w-3.5 h-3.5 mt-0.5 shrink-0" />{savedNote}</p>
