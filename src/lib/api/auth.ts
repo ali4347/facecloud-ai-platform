@@ -2,7 +2,8 @@ import { apiFetch, ApiError } from './client'
 import { setAccessToken, setRefreshToken, getRefreshToken, clearTokens } from './tokens'
 import type { Role } from '../../data/mock'
 import { initialsFrom, saveSession } from '../session'
-import { currentPortal, wasSignedInKey } from '../portal'
+import { currentPortal, loginStore, wasSignedInKey } from '../portal'
+import { rememberSessionLimits, type SessionLimits } from '../sessionPolicy'
 
 export interface ApiUser {
   id?: number | string
@@ -32,11 +33,14 @@ interface TokenPayload {
   role?: Role
   dashboard?: Role
   user?: ApiUser
+  /** The session's idle window and absolute limit, in seconds (backend accounts/sessions.py). */
+  session?: SessionLimits
 }
 
 function storeSession(data: TokenPayload): SignedIn {
   setAccessToken(data.access ?? null)
   if (data.refresh) setRefreshToken(data.refresh)
+  rememberSessionLimits(data.session)
   const role = (data.role ?? 'user') as Role
   return {
     kind: 'signed-in',
@@ -314,7 +318,7 @@ export async function logout(): Promise<void> {
 
 /** A sign-out the person chose is not an expiry: the next protected page must not say "Your session has expired". */
 function forgetSignedIn() {
-  try { localStorage.removeItem(wasSignedInKey(currentPortal())) } catch { /* storage unavailable: nothing to forget */ }
+  try { loginStore()?.removeItem(wasSignedInKey(currentPortal())) } catch { /* storage unavailable: nothing to forget */ }
 }
 
 /** Revoke every session for this account. */

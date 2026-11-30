@@ -8,4 +8,5 @@ if (!URL.revokeObjectURL) URL.revokeObjectURL = vi.fn() as unknown as typeof URL
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  sessionStorage.clear()
 })

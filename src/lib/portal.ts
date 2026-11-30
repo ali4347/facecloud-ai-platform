@@ -3,10 +3,8 @@ import type { Role } from '../data/mock'
 /**
  * The three doors into the app: the user dashboard, the admin console and the moderator panel.
  *
- * A browser keeps one localStorage per site, shared by every tab. When all three portals wrote their session and
- * refresh token under the same two keys, signing in as an administrator in one tab replaced the user's session in
- * another: the user tab was then sent to "Access Denied", or silently carried the administrator's token. Each portal
- * now has its own keys, so they can be signed in side by side and each one signs out on its own.
+ * Each portal keeps its session under its own keys, so they can be signed in side by side and each one signs out on
+ * its own. The keys live in this tab's sessionStorage (see loginStore): every tab is signed in, or not, on its own.
  */
 export type Portal = Role
 
@@ -26,32 +24,45 @@ export const sessionKey = (portal: Portal) => `facecloud_session:${portal}`
 export const refreshKey = (portal: Portal) => `facecloud_refresh:${portal}`
 export const wasSignedInKey = (portal: Portal) => `fc_was_logged_in:${portal}`
 
-const LEGACY_SESSION = 'facecloud_session'
-const LEGACY_REFRESH = 'facecloud_refresh'
-const LEGACY_FLAG = 'fc_was_logged_in'
+export const idleWindowKey = (portal: Portal) => `facecloud_idle:${portal}`
+export const activityKey = (portal: Portal) => `facecloud_activity:${portal}`
 
 /**
- * Before the portals had their own keys there was one shared session. Whoever was signed in then keeps their session:
- * it is moved to its portal's keys once, and the shared keys are removed.
+ * Where a signed-in session lives: this tab only.
+ *
+ * sessionStorage belongs to one tab, survives a reload of that tab and is gone when the tab closes. So a link copied
+ * into a new tab (or a new window) opens signed out and asks for the sign-in again, while reloading the same tab keeps
+ * the person signed in. The portals keep their own keys inside it, as before.
  */
-function migrateSharedSession(): void {
+export function loginStore(): Storage | null {
   try {
-    const raw = localStorage.getItem(LEGACY_SESSION)
-    if (raw) {
-      const role = JSON.parse(raw)?.role as Portal | undefined
-      if (role === 'user' || role === 'admin' || role === 'moderator') {
-        if (!localStorage.getItem(sessionKey(role))) localStorage.setItem(sessionKey(role), raw)
-        const refresh = localStorage.getItem(LEGACY_REFRESH)
-        if (refresh && !localStorage.getItem(refreshKey(role))) localStorage.setItem(refreshKey(role), refresh)
-        localStorage.setItem(wasSignedInKey(role), '1')
-      }
-    }
-    localStorage.removeItem(LEGACY_SESSION)
-    localStorage.removeItem(LEGACY_REFRESH)
-    localStorage.removeItem(LEGACY_FLAG)
+    return window.sessionStorage
   } catch {
-    // Blocked or malformed storage: nothing to carry over.
+    return null
   }
 }
 
-migrateSharedSession()
+const LEGACY_SESSION = 'facecloud_session'
+const LEGACY_REFRESH = 'facecloud_refresh'
+const LEGACY_FLAG = 'fc_was_logged_in'
+const PORTALS: Portal[] = ['user', 'admin', 'moderator']
+
+/**
+ * Sessions used to be kept in localStorage, shared by every tab and lasting until the refresh token died (it used to
+ * live 7 days and renew itself). Those copies are removed, not moved: everyone signs in once more, into a session that
+ * belongs to one tab and ends when it is not used.
+ */
+function forgetSharedSessions(): void {
+  try {
+    for (const key of [LEGACY_SESSION, LEGACY_REFRESH, LEGACY_FLAG]) localStorage.removeItem(key)
+    for (const portal of PORTALS) {
+      localStorage.removeItem(sessionKey(portal))
+      localStorage.removeItem(refreshKey(portal))
+      localStorage.removeItem(wasSignedInKey(portal))
+    }
+  } catch {
+    // Blocked storage: there is nothing stored to forget.
+  }
+}
+
+forgetSharedSessions()

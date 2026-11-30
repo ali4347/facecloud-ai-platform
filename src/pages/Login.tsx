@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom'
-import { Lock, Mail, AlertTriangle } from 'lucide-react'
+import { Lock, Mail } from 'lucide-react'
 import { PasswordInput } from '../components/ui/PasswordInput'
 import { signInToPortal } from '../lib/api/auth'
 import { ApiError } from '../lib/api/client'
@@ -9,6 +9,7 @@ import { FaceCloudLogo } from '../components/branding/FaceCloudLogo'
 import { saveSession, type Session } from '../lib/session'
 import { safeNext } from '../lib/safeNext'
 import { SigninHostNote } from '../components/ui/SigninHostNote'
+import { SessionEndedNotice } from '../components/ui/SessionEndedNotice'
 import { listOrganizations } from '../lib/api/organizations'
 
 /**
@@ -127,19 +128,7 @@ export default function Login() {
               {notice}
             </div>
           )}
-          {sessionExpired && (
-            <div
-              className="p-3 mb-5 rounded-2xl text-sm flex items-start gap-2.5"
-              style={{
-                background: 'rgba(245,158,11,0.08)',
-                border: '1px solid rgba(245,158,11,0.25)',
-                color: '#FCD34D',
-              }}
-            >
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>Your session has expired — please log in again.</span>
-            </div>
-          )}
+          <SessionEndedNotice portal="user" />
 
           {error && (
             <div

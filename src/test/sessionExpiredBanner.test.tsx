@@ -28,6 +28,7 @@ function visitProtected() {
 
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
   document.cookie = 'riverlink_session=abc; path=/'          // another app on another localhost port
   vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })))
 })
@@ -42,17 +43,23 @@ describe('session expired banner', () => {
     expect(screen.getByText('banner: none')).toBeTruthy()
   })
 
+  it('is not shown in a new tab: the "was signed in" mark belongs to the tab that had the session', () => {
+    localStorage.setItem(wasSignedInKey('user'), '1')   // an old shared mark is not this tab's
+    visitProtected()
+    expect(screen.getByText('banner: none')).toBeTruthy()
+  })
+
   it('is shown when this portal had a session that is now gone', () => {
-    localStorage.setItem(wasSignedInKey('user'), '1')
+    sessionStorage.setItem(wasSignedInKey('user'), '1')
     visitProtected()
     expect(screen.getByText('banner: expired')).toBeTruthy()
   })
 
   it('is not shown after the person signed out themselves', async () => {
-    localStorage.setItem(wasSignedInKey('user'), '1')
+    sessionStorage.setItem(wasSignedInKey('user'), '1')
     setRefreshToken('R1')
     await logout()
-    expect(localStorage.getItem(wasSignedInKey('user'))).toBeNull()
+    expect(sessionStorage.getItem(wasSignedInKey('user'))).toBeNull()
     visitProtected()
     expect(screen.getByText('banner: none')).toBeTruthy()
   })

@@ -11,6 +11,7 @@ let fetchMock: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
   setAccessToken(null)
   fetchMock = vi.fn()
   vi.stubGlobal('fetch', fetchMock)
@@ -18,12 +19,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('refresh token rotation across tabs', () => {
-  it('uses the newer token another tab stored instead of wiping it', async () => {
+  it('uses the newer token another refresh stored instead of wiping it', async () => {
     setRefreshToken('R1')
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
       if (url.endsWith('/api/auth/refresh/')) {
         const sent = JSON.parse(String(init?.body)).refresh
-        if (sent === 'R1') { setRefreshToken('R2'); return json(401, { detail: 'Token is blacklisted', code: 'token_not_valid' }) } // the other tab won the race
+        if (sent === 'R1') { setRefreshToken('R2'); return json(401, { detail: 'Token is blacklisted', code: 'token_not_valid' }) } // another refresh won the race
         if (sent === 'R2') return json(200, { access: 'A3', refresh: 'R3' })
       }
       if (url.endsWith('/api/thing/')) return json(200, { ok: true, auth: (init?.headers as Record<string, string>)?.Authorization })
