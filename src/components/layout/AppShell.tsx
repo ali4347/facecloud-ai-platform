@@ -8,6 +8,7 @@ import { UploadDialog } from '../features/UploadDialog'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
 import { NoOrganizationGuard } from '../moderator/NoOrganizationGuard'
 import { DownloadAccessHost } from '../downloads/DownloadAccessHost'
+import { ReviewPromptHost } from '../reviews/ReviewPromptHost'
 import { useAppearance } from '../../lib/theme'
 import type { Role } from '../../data/mock'
 import { SESSION_LOST_EVENT } from '../../lib/api/client'
@@ -118,6 +119,8 @@ export function AppShell({ role, panel }: AppShellProps) {
       )}
       {/* A download an approval-required organization refused, from any screen: explain it and offer to request access. */}
       {personal && <DownloadAccessHost />}
+      {/* The one-time "How was FaceCloud?" card after a download: every user-portal session (personal, owner panel, member workspace), never moderators or admins. */}
+      {role === 'user' && <ReviewPromptHost />}
     </div>
   )
 }

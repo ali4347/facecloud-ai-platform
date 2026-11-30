@@ -6,6 +6,7 @@ import { StatusBadge } from '../ui/StatusBadge'
 import { BeforeAfterSlider } from './BeforeAfterSlider'
 import { useNavigate } from 'react-router-dom'
 import { USE_API } from '../../lib/api/config'
+import { announceDownload } from '../../lib/downloadDone'
 import { startCameraSession, endCameraSession as endCameraSessionApi, endCameraSessionOnExit } from '../../lib/api/camera'
 import { EnhancementReport } from './EnhancementReport'
 import { levelLabel } from '../../lib/api/enhancements'
@@ -745,6 +746,7 @@ export function LiveEnhancementPanel({ className }: LiveEnhancementPanelProps) {
       link.download = USE_API ? 'facecloud_enhanced_snapshot.jpg' : 'facecloud_enhanced_snapshot.png'
       link.href = enhancedSnapshotDataUrl
       link.click()
+      announceDownload()
       triggerToast('Enhanced snapshot downloaded.')
     } else {
       triggerToast('Enhanced snapshot downloaded.')

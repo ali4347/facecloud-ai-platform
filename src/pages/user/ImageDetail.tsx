@@ -73,12 +73,7 @@ export default function ImageDetail() {
     setDownloadError('')
     try {
       const blob = await downloadImage(image.id)
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = image.original_name
-      anchor.click()
-      URL.revokeObjectURL(url)
+      saveBlob(blob, image.original_name)
     } catch (caught) {
       setDownloadError(caught instanceof Error ? caught.message : 'Download failed.')
     } finally {

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { ChartCard } from '../../components/ui/ChartCard'
 import { USE_API } from '../../lib/api/config'
+import { saveBlob } from '../../lib/saveBlob'
 import {
   ENHANCEMENT_STATUSES,
   getBatchProgress,
@@ -141,12 +142,7 @@ export default function UploadSingle({ embedded = false }: { embedded?: boolean 
     setActionError('')
     try {
       const blob = await downloadEnhanced(enhancement.id)
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = enhancement.output_name || `${image?.original_name ?? 'photo'}-enhanced.jpg`
-      anchor.click()
-      URL.revokeObjectURL(url)
+      saveBlob(blob, enhancement.output_name || `${image?.original_name ?? 'photo'}-enhanced.jpg`)
     } catch (caught) {
       setActionError(caught instanceof Error ? caught.message : 'The download failed.')
     } finally {

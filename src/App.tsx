@@ -84,6 +84,7 @@ const RejectionSummary = lazy(() => import('./pages/admin/RejectionSummary'))
 const ImageMonitoring = lazy(() => import('./pages/admin/ImageMonitoring'))
 const PrivacyAudit = lazy(() => import('./pages/admin/PrivacyAudit'))
 const ContactInbox = lazy(() => import('./pages/admin/ContactInbox'))
+const AdminReviews = lazy(() => import('./pages/admin/Reviews'))
 
 // Moderator pages
 const ModeratorDashboard = lazy(() => import('./pages/moderator/ModeratorDashboard'))
@@ -201,6 +202,7 @@ export default function App() {
           <Route path="users" element={<UsersPage />} />
           <Route path="audit-logs" element={<AuditLogs />} />
           <Route path="inbox" element={<ContactInbox />} />
+          <Route path="reviews" element={<AdminReviews />} />
           <Route path="security" element={<Security />} />
           <Route path="privacy" element={<PrivacyAudit />} />
           <Route path="organizations" element={<Organizations />} />
