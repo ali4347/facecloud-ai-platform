@@ -10,9 +10,11 @@ import {
   changedNothing, downloadEnhanced, getEnhancementResult, isEnhancementSettled, levelLabel,
   type EnhancementLevel, type EnhancementLighting, type EnhancementResult, type EnhancementStyle,
 } from '../../lib/api/enhancements'
-import { downloadEdit, listEdits } from '../../lib/api/editor'
+import { downloadEdit, geometryOf, listEdits } from '../../lib/api/editor'
+import type { Geometry } from '../../lib/cropGeometry'
 import { enhanceStoredPhoto } from '../../lib/liveSnapshot'
 import { saveBlob } from '../../lib/saveBlob'
+import { useGeometryApplied } from '../../lib/useGeometryApplied'
 
 const STYLE_LABEL: Record<EnhancementStyle, string> = { natural: 'Natural', dynamic: 'Dynamic', ai_max: 'AI Enhance' }
 
@@ -49,6 +51,8 @@ export function EnhancedVersionCard({ image, onChanged, onAfterChange }: Enhance
   const [before, setBefore] = useState<string | null>(null)
   const [after, setAfter] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)   // true while a current edit is what "after" shows
+  // The crop, turn and straighten of that edit: the original is framed the same way so both halves of the slider line up.
+  const [afterGeometry, setAfterGeometry] = useState<Geometry | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [style, setStyle] = useState<EnhancementStyle>('natural')
@@ -74,6 +78,7 @@ export function EnhancedVersionCard({ image, onChanged, onAfterChange }: Enhance
     setBefore(track(thumb))
     setAfter(afterUrl)
     setEditing(Boolean(current))
+    setAfterGeometry(current ? geometryOf(current.requested_adjustments) : null)
     onAfterChange?.({ blob, key: afterUrl, edited: Boolean(current), unchanged: !current && changedNothing(next), filename: enhancedFilename(image.original_name, next) })
   }, [image.id, image.original_name, onAfterChange])
 
@@ -108,6 +113,7 @@ export function EnhancedVersionCard({ image, onChanged, onAfterChange }: Enhance
       const afterUrl = track(blob)
       setAfter(afterUrl)
       setEditing(false)
+      setAfterGeometry(null)
       onAfterChange?.({ blob, key: afterUrl, edited: false, unchanged: changedNothing(made), filename: enhancedFilename(image.original_name, made) })
       onChanged()
     } catch (caught) {
@@ -134,12 +140,14 @@ export function EnhancedVersionCard({ image, onChanged, onAfterChange }: Enhance
 
   const running = result !== null && !isEnhancementSettled(result)
   const done = result?.status === 'completed'
+  // The original, cropped and turned like the edit (the original itself when the edit has no crop or turn).
+  const beforeShown = useGeometryApplied(before, afterGeometry)
 
   return (
     <ChartCard title="Enhanced version" subtitle={done ? 'Drag the handle to compare' : 'Make the photo better'}>
       <div className="space-y-4">
-        {done && before && after && (
-          <BeforeAfterSlider beforeSrc={before} afterSrc={after} beforeLabel="Original" afterLabel={editing ? 'Edited' : 'Enhanced'} className="h-72 sm:h-96" />
+        {done && beforeShown && after && (
+          <BeforeAfterSlider beforeSrc={beforeShown} afterSrc={after} beforeLabel="Original" afterLabel={editing ? 'Edited' : 'Enhanced'} className="h-72 sm:h-96" />
         )}
 
         {running && (

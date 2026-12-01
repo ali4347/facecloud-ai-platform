@@ -1,5 +1,6 @@
 import { apiFetch, apiFetchBlob } from './client'
 import type { EnhancementStatus } from './enhancements'
+import type { Geometry } from '../cropGeometry'
 
 /** One slider as the backend describes it. */
 export interface EditorControl {
@@ -22,9 +23,26 @@ export interface EditorConfiguration {
   neutral_settings: Record<string, number>
   intents: string[]
   preview: { default_edge: number; max_edge: number }
+  /** Crop, rotate and straighten ranges (servers before the crop feature do not send it). */
+  geometry?: { straighten: { minimum: number; maximum: number } }
 }
 
 export type EditorSettings = Record<string, number>
+/** What a preview or a version was asked for: the slider values, plus `geometry` when it was cropped or turned. */
+export type RequestedAdjustments = Record<string, number | Geometry | string | null | undefined>
+
+/** Only the slider values of a request. */
+export function slidersOf(requested: RequestedAdjustments | null | undefined): EditorSettings {
+  const out: EditorSettings = {}
+  for (const [name, value] of Object.entries(requested ?? {})) if (typeof value === 'number') out[name] = value
+  return out
+}
+
+/** The crop, rotate and straighten of a request, or null. */
+export function geometryOf(requested: RequestedAdjustments | null | undefined): Geometry | null {
+  const value = requested?.geometry
+  return value && typeof value === 'object' ? value : null
+}
 export type EditIntent = 'auto' | 'brighten' | 'preserve'
 
 export function getEditorConfiguration(signal?: AbortSignal): Promise<EditorConfiguration> {
@@ -36,7 +54,7 @@ export interface EditPreview {
   revision: number
   source_version: string
   mode: 'auto' | 'manual'
-  requested_adjustments: EditorSettings
+  requested_adjustments: RequestedAdjustments
   /** What was really applied; for Auto this is what to put the sliders on. */
   applied_adjustments: EditorSettings
   image_url: string
@@ -52,7 +70,11 @@ export interface EditPreview {
  */
 export function createPreview(
   resultId: number,
-  body: { revision: number; mode: 'auto' | 'manual'; adjustments?: EditorSettings; intent?: EditIntent; source_version?: string },
+  body: {
+    revision: number; mode: 'auto' | 'manual'; adjustments?: EditorSettings; intent?: EditIntent; source_version?: string
+    /** Crop, rotate and straighten, applied before the sliders; omitted or null changes nothing. */
+    geometry?: Geometry | null
+  },
   signal?: AbortSignal,
 ): Promise<EditPreview> {
   return apiFetch<EditPreview>(`/api/enhancements/results/${resultId}/previews/`, { body, signal })
@@ -67,7 +89,7 @@ export interface EditVersion {
   id: number
   enhancement_result: number
   mode: 'auto' | 'manual'
-  requested_adjustments: EditorSettings
+  requested_adjustments: RequestedAdjustments
   applied_adjustments: EditorSettings
   status: EnhancementStatus
   output_width: number | null
