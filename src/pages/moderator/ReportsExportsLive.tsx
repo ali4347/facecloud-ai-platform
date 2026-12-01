@@ -51,7 +51,7 @@ export function LiveReportsExports() {
   const download = async (report: ModeratorReport) => {
     if (!report.download_url) return
     setDownloading(report.id)
-    try { saveBlob(await downloadModeratorReport(report.download_url), `${report.report_type}-${report.id}.${report.format}`) }
+    try { saveBlob(await downloadModeratorReport(report.download_url), `${report.report_type}-${report.id}.${report.format}`, { announce: false }) }
     catch (caught) { say(messageFor(caught), true) } finally { setDownloading(null) }
   }
 

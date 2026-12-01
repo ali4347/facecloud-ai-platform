@@ -110,9 +110,67 @@ describe('the one-time review card after a download', () => {
     fireEvent.click(screen.getByRole('radio', { name: '5 stars' }))
     fireEvent.click(screen.getByRole('button', { name: 'Send review' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Network down')
-    submit.mockRejectedValueOnce(new ApiError(409, 'You have already answered this question.'))
+    submit.mockRejectedValueOnce(new ApiError(409, 'You have already answered this question.', { status: 'submitted' }))
     fireEvent.click(screen.getByRole('button', { name: 'Send review' }))
     expect(await screen.findByText('Thank you!')).toBeTruthy()
+  })
+
+  it('an "already answered" reply for a dismissed card does not pretend the review was sent', async () => {
+    prompt.mockResolvedValue({ should_ask: true, eligible: true, status: 'not_asked' })
+    submit.mockRejectedValueOnce(new ApiError(409, 'You have already answered this question.', { status: 'dismissed' }))
+    render(<MemoryRouter><ReviewPromptHost /></MemoryRouter>)
+    download()
+    await card()
+    fireEvent.click(screen.getByRole('radio', { name: '3 stars' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send review' }))
+    expect(await screen.findByText('Already answered')).toBeTruthy()
+    expect(screen.queryByText('Thank you!')).toBeNull()
+  })
+
+  it('reports, CSV/PDF files and data exports do not announce a download', () => {
+    const heard = vi.fn()
+    window.addEventListener(DOWNLOAD_DONE_EVENT, heard)
+    saveBlob(new Blob(['a,b']), 'facecloud-comparison-1.csv', { announce: false })
+    window.removeEventListener(DOWNLOAD_DONE_EVENT, heard)
+    expect(heard).not.toHaveBeenCalled()
+  })
+
+  it('two quick downloads ask the server once and show one card', async () => {
+    prompt.mockResolvedValue({ should_ask: true, eligible: true, status: 'not_asked' })
+    render(<MemoryRouter><ReviewPromptHost /></MemoryRouter>)
+    download()
+    download()
+    await card()
+    expect(prompt).toHaveBeenCalledTimes(1)
+    expect(screen.getAllByText('How was FaceCloud?')).toHaveLength(1)
+  })
+
+  it('a "Not now" that cannot reach the server is remembered in this tab and retried on the next download', async () => {
+    sessionStorage.clear()
+    prompt.mockResolvedValue({ should_ask: true, eligible: true, status: 'not_asked' })
+    dismiss.mockRejectedValue(new Error('offline'))
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const first = render(<MemoryRouter><ReviewPromptHost /></MemoryRouter>)
+      download()
+      await card()
+      fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+      await act(async () => { await vi.advanceTimersByTimeAsync(3500) })
+      expect(dismiss).toHaveBeenCalledTimes(2)
+      expect(sessionStorage.getItem('facecloud.review.pendingDismiss')).toBe('1')
+      first.unmount()
+      // A reload of the tab: the card is not asked again, the dismissal is sent instead.
+      dismiss.mockReset()
+      dismiss.mockResolvedValue({ id: 1, status: 'dismissed', rating: null, comment: '', source: 'download', created_at: '' })
+      render(<MemoryRouter><ReviewPromptHost /></MemoryRouter>)
+      download()
+      await waitFor(() => expect(dismiss).toHaveBeenCalledTimes(1))
+      expect(prompt).toHaveBeenCalledTimes(1)
+      await waitFor(() => expect(sessionStorage.getItem('facecloud.review.pendingDismiss')).toBeNull())
+    } finally {
+      vi.useRealTimers()
+      sessionStorage.clear()
+    }
   })
 })
 

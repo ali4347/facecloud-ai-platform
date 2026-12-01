@@ -12,7 +12,36 @@ const STAR_WORDS = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent']
 /** A moment for the browser to start saving the file before the card covers the page. */
 export const SHOW_DELAY_MS = 700
 
-type Phase = 'closed' | 'asking' | 'sending' | 'thanks'
+type Phase = 'closed' | 'asking' | 'sending' | 'thanks' | 'already'
+
+/* Set in this tab when "Not now" could not reach the server, so the card is not shown again here; the dismissal is retried
+   on the next download instead. */
+const PENDING_DISMISS_KEY = 'facecloud.review.pendingDismiss'
+
+function markPendingDismiss(on: boolean): void {
+  try {
+    if (on) sessionStorage.setItem(PENDING_DISMISS_KEY, '1')
+    else sessionStorage.removeItem(PENDING_DISMISS_KEY)
+  } catch {
+    // Blocked storage: the page-level guard still keeps the card away for this page.
+  }
+}
+
+function pendingDismiss(): boolean {
+  try { return sessionStorage.getItem(PENDING_DISMISS_KEY) === '1' } catch { return false }
+}
+
+/** Record "Not now" on the server, trying a second time after a short wait. */
+async function dismissWithRetry(): Promise<void> {
+  try {
+    await dismissReview()
+    markPendingDismiss(false)
+  } catch {
+    markPendingDismiss(true)
+    await new Promise(resolve => window.setTimeout(resolve, 3000))
+    try { await dismissReview(); markPendingDismiss(false) } catch { /* retried on the next download */ }
+  }
+}
 
 /**
  * Mounted once in the user portal. After the first successful download it asks the server whether to show the
@@ -35,6 +64,7 @@ export function ReviewPromptHost() {
     if (!USE_API) return
     const onDownload = () => {
       if (settled.current || checking.current) return
+      if (pendingDismiss()) { settled.current = true; void dismissWithRetry(); return }
       checking.current = true
       getReviewPrompt()
         .then(prompt => {
@@ -53,7 +83,7 @@ export function ReviewPromptHost() {
 
   const notNow = () => {
     setPhase('closed')
-    void dismissReview().catch(() => { /* the card is gone for this page either way */ })
+    void dismissWithRetry()
   }
 
   const send = async () => {
@@ -64,7 +94,12 @@ export function ReviewPromptHost() {
       await submitReview(rating, comment.trim())
       setPhase('thanks')
     } catch (caught) {
-      if (caught instanceof ApiError && caught.status === 409) { setPhase('thanks'); return }       // already answered (another tab)
+      if (caught instanceof ApiError && caught.status === 409) {
+        // Already answered, for example in another tab: thank them only if that answer really was a review.
+        const earlier = (caught.body as { status?: string } | undefined)?.status
+        setPhase(earlier === 'submitted' ? 'thanks' : 'already')
+        return
+      }
       setError(caught instanceof Error && caught.message ? caught.message : 'Could not send your review. Please try again.')
       setPhase('asking')
     }
@@ -77,6 +112,14 @@ export function ReviewPromptHost() {
           <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-500" aria-hidden />
           <span>Your review was sent to the FaceCloud team. It helps us make the app better.</span>
         </p>
+      </Modal>
+    )
+  }
+
+  if (phase === 'already') {
+    return (
+      <Modal title="Already answered" onClose={() => setPhase('closed')} footer={<GradientButton size="sm" onClick={() => setPhase('closed')}>Close</GradientButton>}>
+        <p className="text-ink">You already answered this question earlier, so this review was not saved. Thank you for using FaceCloud.</p>
       </Modal>
     )
   }

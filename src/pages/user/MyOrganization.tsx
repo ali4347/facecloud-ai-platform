@@ -98,7 +98,7 @@ export default function MyOrganization() {
         job = await getOrgExport(id, job.id)
       }
       if (job.status !== 'ready') throw new Error('The export is taking longer than expected. Try again in a minute.')
-      saveBlob(await downloadOrgExport(id, job.id), `${org?.slug ?? 'organization'}-export.json`)
+      saveBlob(await downloadOrgExport(id, job.id), `${org?.slug ?? 'organization'}-export.json`, { announce: false })
       say('Your export was downloaded.')
     } catch (caught) { say(messageFor(caught), true) } finally { setExporting(false) }
   }

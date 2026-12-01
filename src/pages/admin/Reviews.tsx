@@ -37,10 +37,12 @@ export default function Reviews() {
   const highlighted = Number(params.get('id')) || null
   const [rating, setRating] = useState(0)
   const [page, setPage] = useState(1)
+  /* Opening a review from the bell shows the newest reviews (all stars, first page), where a new one is, and reloads them. */
+  useEffect(() => { if (highlighted) { setRating(0); setPage(1) } }, [highlighted])
   const reviews = useApiResource(
     signal => listAdminReviews({ rating: rating || undefined, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }, signal),
     () => (rating ? { ...DEMO, results: DEMO.results.filter(row => row.rating === rating), count: DEMO.results.filter(row => row.rating === rating).length } : DEMO),
-    [rating, page],
+    [rating, page, highlighted],
   )
 
   const choose = (next: number) => { setRating(current => (current === next ? 0 : next)); setPage(1) }
