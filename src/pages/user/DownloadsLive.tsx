@@ -57,7 +57,7 @@ export default function DownloadsLive() {
   const download = async (item: DownloadItem) => {
     patch(item.id, { busy: 'download' })
     try {
-      saveBlob(await downloadHistoryFile(item), item.filename)
+      saveBlob(await downloadHistoryFile(item), item.filename, { announce: item.kind !== 'report' })
       patch(item.id, {})
       reload() // the download itself is a new line in the history
     } catch (caught) {

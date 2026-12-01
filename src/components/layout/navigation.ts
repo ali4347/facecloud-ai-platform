@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Upload, Images, Users, Download, Settings, BarChart3, AlertCircle, ClipboardList, Server, UserCog, ShieldCheck, LockKeyhole, Eye, ScrollText, Bell, Briefcase, LineChart, UsersRound, ImageOff, Building2, ClipboardCheck, Mail, Inbox, FileDown, LogOut, UserRound,
+  LayoutDashboard, Upload, Images, Users, Download, Settings, BarChart3, AlertCircle, ClipboardList, Server, UserCog, ShieldCheck, LockKeyhole, Eye, ScrollText, Bell, Briefcase, LineChart, UsersRound, ImageOff, Building2, ClipboardCheck, Mail, Inbox, FileDown, LogOut, UserRound, Star,
 } from 'lucide-react'
 
 /*
@@ -23,6 +23,7 @@ export const adminNav = [
   { label: 'Moderation',         icon: Eye,              to: '/admin/moderation' },
   { label: 'Invitations',        icon: Mail,             to: '/admin/invitations' },
   { label: 'Inbox',              icon: Inbox,            to: '/admin/inbox' },
+  { label: 'Reviews',            icon: Star,             to: '/admin/reviews' },
   { label: 'Audit Logs',         icon: ClipboardList,    to: '/admin/audit-logs' },
   { label: 'Security Monitoring',icon: ShieldCheck,      to: '/admin/security' },
   { label: 'Privacy Audit',      icon: LockKeyhole,      to: '/admin/privacy' },

@@ -8,6 +8,7 @@ import { formatBytes } from '../../lib/imageData'
 import { formatDateTime } from '../../lib/utils'
 import { photoTitle } from '../../lib/photoTitle'
 import { USE_API } from '../../lib/api/config'
+import { saveBlob } from '../../lib/saveBlob'
 import { FavoriteButton } from './FavoriteButton'
 import { AccessChip } from '../downloads/StatusChips'
 import type { EligibilityItem } from '../../lib/api/downloads'
@@ -49,12 +50,7 @@ export function ImageCard({ image, selectable = false, selected = false, onToggl
     setDownloadError('')
     try {
       const blob = await downloadImage(image.id)
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = image.original_name
-      anchor.click()
-      URL.revokeObjectURL(url)
+      saveBlob(blob, image.original_name)
     } catch (caught) {
       setDownloadError(caught instanceof Error ? caught.message : 'Download failed.')
     } finally {

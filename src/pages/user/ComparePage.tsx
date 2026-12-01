@@ -69,7 +69,7 @@ export default function ComparePage() {
   const open = async (item: ModelComparison) => { setBusy(true); try { await follow(await getComparison(item.id)) } catch (caught) { fail(caught instanceof Error ? caught.message : 'Could not open it.') } finally { setBusy(false) } }
   const downloadReport = async () => {
     if (!current) return
-    try { saveBlob(await comparisonReport(current.id), `facecloud-comparison-${current.id}.csv`) } catch (caught) { fail(caught instanceof Error ? caught.message : 'Could not download the report.') }
+    try { saveBlob(await comparisonReport(current.id), `facecloud-comparison-${current.id}.csv`, { announce: false }) } catch (caught) { fail(caught instanceof Error ? caught.message : 'Could not download the report.') }
   }
   const remove = async () => {
     if (!current) return

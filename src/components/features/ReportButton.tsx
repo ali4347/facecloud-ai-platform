@@ -22,7 +22,7 @@ export function ReportButton({ kind, id, label }: ReportButtonProps) {
     try {
       const start = () => (kind === 'image' ? createImageReport(id, format) : createBatchReport(id, format))
       const { blob, filename } = await fetchReport(start, format, label.replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '-'))
-      saveBlob(blob, filename)
+      saveBlob(blob, filename, { announce: false })
     } catch (caught) {
       setError(caught instanceof ApiError || caught instanceof Error ? caught.message : 'Could not make the report.')
     } finally {

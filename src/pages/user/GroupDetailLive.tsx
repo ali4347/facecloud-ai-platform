@@ -19,6 +19,7 @@ import {
   type IdentityGroupExport, type IdentityGroupImage,
 } from '../../lib/api/identities'
 import { formatBytes } from '../../lib/imageData'
+import { saveBlob } from '../../lib/saveBlob'
 import { useFolderImages, usePersonFolder } from '../../lib/personFolders'
 import { formatDate } from '../../lib/utils'
 import { photoDateTime } from '../../lib/photoTitle'
@@ -180,12 +181,7 @@ export default function GroupDetailLive() {
     try {
       const made = await buildExport(groupId, scope === 'selected' ? [...selected] : undefined)
       const blob = await downloadIdentityExport(made.id)
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = made.display_name || 'person-folder.zip'
-      anchor.click()
-      URL.revokeObjectURL(url)
+      saveBlob(blob, made.display_name || 'person-folder.zip')
       setDone(scope)
       setTimeout(() => setDone(null), 2500)
     } catch (caught) {
