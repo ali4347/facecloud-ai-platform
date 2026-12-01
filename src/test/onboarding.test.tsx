@@ -12,6 +12,9 @@ vi.mock('../lib/api/organizations', async importOriginal => ({
   ...(await importOriginal<object>()),
   previewInvitation: (...a: unknown[]) => preview(...a),
   acceptInvitation: (...a: unknown[]) => accept(...a),
+  /* Login asks for the person's organizations to pick the start page. Unmocked, that was a real request to
+     http://api.test whose failure time decided whether the test finished inside waitFor's 1 s (a flaky test). */
+  listOrganizations: () => Promise.resolve([]),
 }))
 const forget = vi.fn()
 vi.mock('../lib/personCache', async importOriginal => ({ ...(await importOriginal<object>()), forgetPersonCaches: () => forget() }))
