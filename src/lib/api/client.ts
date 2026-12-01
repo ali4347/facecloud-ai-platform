@@ -2,6 +2,7 @@ import { API_URL } from './config'
 import { getAccessToken, getRefreshToken, setAccessToken, setRefreshToken, clearTokens } from './tokens'
 import { currentPortal } from '../portal'
 import { scrubVendor } from '../brandText'
+import type { SessionEndReason } from '../sessionPolicy'
 
 export class ApiError extends Error {
   readonly status: number
@@ -73,8 +74,24 @@ function isExpiredToken(body: unknown): boolean {
 type RefreshOutcome = 'ok' | 'invalid' | 'unavailable'
 let refreshInFlight: Promise<RefreshOutcome> | null = null
 
-/** Fired when the session cannot be recovered; the app shell sends the person back to sign in. */
+/** Fired when the session cannot be recovered; the app shell sends the person back to sign in. `detail.reason` says why. */
 export const SESSION_LOST_EVENT = 'facecloud:session-lost'
+export interface SessionLostDetail { reason: SessionEndReason }
+
+/** Why the server last refused a refresh: its idle window passed (`session_idle`) or its absolute limit (`session_expired`). */
+let refusedBecause: SessionEndReason | null = null
+
+function endReasonOf(body: unknown): SessionEndReason | null {
+  const code = body && typeof body === 'object' ? (body as Record<string, unknown>).code : null
+  return code === 'session_idle' ? 'idle' : code === 'session_expired' ? 'expired' : null
+}
+
+function announceSessionLost(): void {
+  if (typeof window === 'undefined') return
+  const detail: SessionLostDetail = { reason: refusedBecause ?? 'ended' }
+  refusedBecause = null
+  window.dispatchEvent(new CustomEvent<SessionLostDetail>(SESSION_LOST_EVENT, { detail }))
+}
 
 async function refreshAccessToken(): Promise<RefreshOutcome> {
   if (refreshInFlight) return refreshInFlight
@@ -92,8 +109,11 @@ async function refreshAccessToken(): Promise<RefreshOutcome> {
         if (!response.ok) {
           // A server error says nothing about the token, so it is kept for the next try.
           if (response.status >= 500) return 'unavailable'
-          /* Another tab of this portal may have spent the same token a moment earlier and stored the new one.
-             That newer token is still good: use it, and never wipe it (wiping it signed out every tab). */
+          /* The session ended on the server (not used within its idle window, or past its absolute limit): sign in again. */
+          const reason = endReasonOf(await response.clone().json().catch(() => null))
+          if (reason) { refusedBecause = reason; clearTokens(); return 'invalid' }
+          /* A refresh still on its way in this tab may have spent the same token a moment earlier and stored the new one.
+             That newer token is still good: use it, and never wipe it. */
           const stored = getRefreshToken()
           if (stored && stored !== refresh) { refresh = stored; continue }
           clearTokens()
@@ -114,6 +134,57 @@ async function refreshAccessToken(): Promise<RefreshOutcome> {
   })()
 
   return refreshInFlight
+}
+
+/** When a JWT was issued (`iat`) and when it stops being valid (`exp`), in milliseconds since 1970, or null when unreadable. */
+function claimsOf(token: string): { issued: number | null; expiry: number | null } {
+  try {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const claims = JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4)))
+    return {
+      issued: typeof claims.iat === 'number' ? claims.iat * 1000 : null,
+      expiry: typeof claims.exp === 'number' ? claims.exp * 1000 : null,
+    }
+  } catch {
+    return { issued: null, expiry: null }
+  }
+}
+
+/**
+ * Called while the person is active in the page. The server ends a session whose refresh token is not used within the
+ * idle window, and a person can read or edit for a long time without sending a request; so once the refresh token is
+ * half a window old, refresh it now. The decision is on the token's AGE, not on the time it has left: near the session's
+ * absolute limit the server caps every new token's expiry at that limit, so "time left" never grows again and would ask
+ * for a refresh on every activity tick. A refusal means the session already ended: say so like any other.
+ */
+export async function keepSessionAlive(idleWindowMs: number): Promise<void> {
+  const refresh = getRefreshToken()
+  if (!refresh) return
+  const { issued, expiry } = claimsOf(refresh)
+  const now = Date.now()
+  if (issued !== null) {
+    if (now - issued < idleWindowMs / 2) return
+  } else if (expiry === null || expiry - now > idleWindowMs / 2) {
+    return
+  }
+  if ((await refreshAccessToken()) === 'invalid') announceSessionLost()
+}
+
+/**
+ * The refresh token to send when signing out. When the access token has run out, the sign-out request would be refused,
+ * refreshed and sent again with the token from BEFORE that refresh (already replaced, so the server could not use it);
+ * refresh first instead, and send the newest token. Null when there is no session left to end.
+ */
+export async function refreshTokenForSignOut(): Promise<string | null> {
+  if (!getRefreshToken()) return null
+  const access = getAccessToken()
+  const accessExpiry = access ? claimsOf(access).expiry : null
+  if (accessExpiry === null || accessExpiry - Date.now() < 10_000) {
+    const outcome = await refreshAccessToken()
+    refusedBecause = null // the person is signing out anyway: a refusal here must not colour a later "session ended" message
+    if (outcome !== 'ok') return null
+  }
+  return getRefreshToken()
 }
 
 export interface RequestOptions {
@@ -233,7 +304,7 @@ async function request(path: string, options: RequestOptions = {}): Promise<Resp
      out instead of leaving them on a page full of "credentials were not provided". */
   if (response.status === 401 && !options.anonymous) {
     clearTokens()
-    window.dispatchEvent(new Event(SESSION_LOST_EVENT))
+    announceSessionLost()
   }
 
   return response

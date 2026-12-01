@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Role } from '../data/mock'
-import { currentPortal, sessionKey } from './portal'
+import { currentPortal, loginStore, sessionKey } from './portal'
+import { forgetActivity, noteActivity } from './sessionPolicy'
 
 export interface Session {
   token?: string
@@ -18,27 +19,35 @@ const FALLBACK: Record<Role, { name: string; email: string; initials: string }> 
   moderator: { name: 'Vaneeza Sohaib', email: 'moderator@facecloud.ai', initials: 'VS' },
 }
 
-/** The stored session of one portal, as text, or null. The user, admin and moderator sessions are kept apart. */
+/** The stored session of one portal in this tab, as text, or null. The user, admin and moderator sessions are kept apart. */
 export function readSessionRaw(portal: Role): string | null {
   try {
-    return localStorage.getItem(sessionKey(portal))
+    return loginStore()?.getItem(sessionKey(portal)) ?? null
   } catch {
     return null
   }
 }
 
-/** Remember a signed-in person under their own portal. */
+/** Remember a signed-in person under their own portal, in this tab only. */
 export function saveSession(session: Session): void {
-  localStorage.setItem(sessionKey(session.role), JSON.stringify(session))
+  try {
+    loginStore()?.setItem(sessionKey(session.role), JSON.stringify(session))
+  } catch {
+    // Blocked storage: the person stays signed in until the page is reloaded.
+  }
+  /* Saving a session is a sign-in (or the person renaming themselves): either way they are here now. Without this an
+     activity record left from an earlier session in this tab could sign the new one straight out as "inactive". */
+  noteActivity(session.role)
 }
 
 /** Forget one portal's session (this page's portal unless told otherwise); the other portals stay signed in. */
 export function clearSession(portal: Role = currentPortal()): void {
   try {
-    localStorage.removeItem(sessionKey(portal))
+    loginStore()?.removeItem(sessionKey(portal))
   } catch {
     // Blocked storage: there is nothing stored to clear.
   }
+  forgetActivity(portal)
 }
 
 /**

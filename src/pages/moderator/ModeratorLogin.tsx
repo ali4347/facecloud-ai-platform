@@ -9,6 +9,7 @@ import { USE_API } from '../../lib/api/config'
 import { saveSession, type Session } from '../../lib/session'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import { SigninHostNote } from '../../components/ui/SigninHostNote'
+import { SessionEndedNotice } from '../../components/ui/SessionEndedNotice'
 
 export default function ModeratorLogin() {
   useDocumentTitle('Moderator sign in')
@@ -91,6 +92,8 @@ export default function ModeratorLogin() {
           <p className="text-sm mb-6" style={{ color: 'rgb(var(--a-ink) / 0.48)' }}>
             Audit low quality uploads and cluster mappings.
           </p>
+
+          <SessionEndedNotice portal="moderator" />
 
           {error && (
             <div

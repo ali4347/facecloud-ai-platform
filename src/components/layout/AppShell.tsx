@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import { Sidebar } from './Sidebar'
@@ -11,8 +11,11 @@ import { DownloadAccessHost } from '../downloads/DownloadAccessHost'
 import { ReviewPromptHost } from '../reviews/ReviewPromptHost'
 import { useAppearance } from '../../lib/theme'
 import type { Role } from '../../data/mock'
-import { SESSION_LOST_EVENT } from '../../lib/api/client'
+import { SESSION_LOST_EVENT, type SessionLostDetail } from '../../lib/api/client'
+import { logout } from '../../lib/api/auth'
 import { clearSession } from '../../lib/session'
+import { forgetActivity, loginPathFor, type SessionEndReason } from '../../lib/sessionPolicy'
+import { useIdleSignOut } from '../../lib/useIdleSignOut'
 
 interface AppShellProps {
   role: Role
@@ -30,16 +33,29 @@ export function AppShell({ role, panel }: AppShellProps) {
   const navigate = useNavigate()
   const location = useLocation()
 
-  /* The API says the session is over (revoked, expired, or the server no longer knows it): sign out and say why. */
+  /* Back to this portal's sign-in page, saying why the session ended. */
+  const signedOut = useRef(false)
+  const signOutBecause = useCallback((reason: SessionEndReason) => {
+    // Once: the sign-out that follows an idle timeout must not replace "after 15 minutes of inactivity" with a vaguer reason.
+    if (signedOut.current) return
+    signedOut.current = true
+    clearSession(role)
+    forgetActivity(role)
+    navigate(loginPathFor(role), { replace: true, state: { sessionExpired: true, reason } })
+  }, [role, navigate])
+
+  /* The API says the session is over (revoked, not used within its idle window, past its time limit, or the server no longer knows it). */
   useEffect(() => {
-    const onLost = () => {
-      clearSession(role)
-      const to = role === 'admin' ? '/admin/login' : role === 'moderator' ? '/moderator/login' : '/login'
-      navigate(to, { replace: true, state: { sessionExpired: true } })
-    }
+    const onLost = (event: Event) => signOutBecause((event as CustomEvent<SessionLostDetail>).detail?.reason ?? 'ended')
     window.addEventListener(SESSION_LOST_EVENT, onLost)
     return () => window.removeEventListener(SESSION_LOST_EVENT, onLost)
-  }, [role, navigate])
+  }, [signOutBecause])
+
+  /* No activity for the idle window (15 minutes for an administrator, 30 for everyone else): end the session on the server too. */
+  useIdleSignOut(role, useCallback(() => {
+    void logout()   // reads the refresh token at once, then revokes it; the page moves on without waiting
+    signOutBecause('idle')
+  }, [signOutBecause]))
 
   // Escape key listener to close sidebar
   useEffect(() => {
