@@ -21,6 +21,7 @@ import {
   rotateCrop, STRAIGHTEN_LIMIT, turn, type AspectId, type CropRect, type Geometry,
 } from '../../lib/cropGeometry'
 import { saveBlob } from '../../lib/saveBlob'
+import { useGeometryApplied } from '../../lib/useGeometryApplied'
 import { formatDateTime } from '../../lib/utils'
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
@@ -161,8 +162,11 @@ export default function PhotoEditor() {
       latest.current = preview
       const url = track(blob)
       setPreviewUrl(url)
-      setShownKey(geometryKey(geometryWanted))
-      if (!geometryWanted) {
+      // What the server actually rendered (it echoes the geometry it applied), not what was asked: a server without the crop
+      // feature ignores the geometry, and its uncut preview must never be taken for the crop.
+      const rendered = normalizeGeometry(geometryOf(preview.requested_adjustments))
+      setShownKey(geometryKey(rendered))
+      if (!rendered) {
         setUncroppedUrl(url)
         setPhotoSize({ width: preview.width, height: preview.height })
       }
@@ -328,6 +332,10 @@ export default function PhotoEditor() {
     : ''
   // While the server renders a new crop, the page shows it cut from the whole photo.
   const showLocalCrop = !cropping && geometryKey(geometry) !== shownKey && uncroppedUrl !== null
+  // Servers before the crop feature do not send its ranges; the crop card is hidden there, since they would ignore it.
+  const canCrop = Boolean(config?.geometry)
+  // "Hold to see the original" shows the original framed like the edit (same crop, turn and straighten), so the two line up.
+  const originalShown = useGeometryApplied(originalUrl ?? baseUrl, cropping ? null : geometry)
 
   /* ── Screens ── */
   const back = (
@@ -377,8 +385,8 @@ export default function PhotoEditor() {
         <div className="lg:col-span-7 space-y-4">
           <ChartCard title="Preview" subtitle={showBefore ? 'Showing your original photo' : cropping ? 'Drag the edges or corners to crop; drag inside the box to move it' : changedNow}>
             <div className="relative rounded-3xl overflow-hidden border border-line bg-surface-mute min-h-[320px] flex items-center justify-center">
-              {showBefore && (originalUrl ?? baseUrl) ? (
-                <img src={(originalUrl ?? baseUrl) as string} alt="Your original photo" className="w-full max-h-[70vh] object-contain" />
+              {showBefore && originalShown ? (
+                <img src={originalShown} alt="Your original photo" className="w-full max-h-[70vh] object-contain" />
               ) : cropping && uncroppedUrl ? (
                 <CropEditor src={uncroppedUrl} geometry={geometry} editing onCrop={setCrop} ratio={ratio} straightening={straightening} alt="Your photo with the crop box" />
               ) : showLocalCrop ? (
@@ -452,7 +460,7 @@ export default function PhotoEditor() {
 
         {/* ── Controls ── */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="fc-card p-5 space-y-4">
+          {canCrop && <div className="fc-card p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm font-semibold text-ink flex items-center gap-2"><Crop className="w-4 h-4 text-accent" />Crop &amp; rotate</p>
               {cropping ? (
@@ -509,7 +517,7 @@ export default function PhotoEditor() {
                 </div>
               </div>
             )}
-          </div>
+          </div>}
 
           <div className="fc-card p-5 space-y-4">
             <div>

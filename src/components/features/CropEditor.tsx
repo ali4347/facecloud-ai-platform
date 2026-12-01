@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { Loader2 } from 'lucide-react'
 import { dragCrop, frameSize, FULL_FRAME, type CropRect, type Geometry, type Handle } from '../../lib/cropGeometry'
+import { paintGeometry } from '../../lib/geometryCanvas'
 
 interface Props {
   /** The photo before any crop or turn (the tone preview rendered without geometry). */
@@ -46,7 +47,7 @@ export function CropEditor({ src, geometry, onCrop, ratio = null, editing, strai
   const [dragging, setDragging] = useState(false)
   const box = useRef<HTMLDivElement | null>(null)
   const canvas = useRef<HTMLCanvasElement | null>(null)
-  const drag = useRef<{ handle: Handle; start: CropRect; x: number; y: number; width: number; height: number } | null>(null)
+  const drag = useRef<{ pointer: number; handle: Handle; start: CropRect; x: number; y: number; width: number; height: number } | null>(null)
 
   useEffect(() => {
     let live = true
@@ -71,25 +72,20 @@ export function CropEditor({ src, geometry, onCrop, ratio = null, editing, strai
   const viewWidth = frame ? view.width * frame.width : 1
   const viewHeight = frame ? view.height * frame.height : 1
 
+  /* Redraw only when what the canvas shows changes. Dragging the crop box while editing changes none of these, so a drag
+     never resizes the canvas or redraws the photo (`frame` is a new object every render, so it is not a dependency). */
+  const { x: viewX, y: viewY, width: viewW, height: viewH } = view
   useEffect(() => {
     const element = canvas.current
-    if (!element || !image || !frame || size.width === 0) return
+    if (!element || !image || size.width === 0) return
     const ratioPx = window.devicePixelRatio || 1
     element.width = Math.round(size.width * ratioPx)
     element.height = Math.round(size.height * ratioPx)
     const context = element.getContext('2d')
     if (!context) return
-    const unit = element.width / viewWidth                    // canvas pixels per photo pixel
-    // The view's centre, relative to the frame's centre, in photo pixels.
-    const offsetX = (view.x + view.width / 2 - 0.5) * frame.width
-    const offsetY = (view.y + view.height / 2 - 0.5) * frame.height
-    context.setTransform(1, 0, 0, 1, 0, 0)
-    context.clearRect(0, 0, element.width, element.height)
-    context.imageSmoothingQuality = 'high'
-    context.translate(element.width / 2 - offsetX * unit, element.height / 2 - offsetY * unit)
-    context.rotate(((geometry.rotate + geometry.straighten) * Math.PI) / 180)
-    context.drawImage(image, (-image.naturalWidth * unit) / 2, (-image.naturalHeight * unit) / 2, image.naturalWidth * unit, image.naturalHeight * unit)
-  }, [image, frame, size, view.x, view.y, view.width, view.height, viewWidth, geometry.rotate, geometry.straighten])
+    paintGeometry(context, image, { rotate: geometry.rotate, straighten: geometry.straighten },
+      { x: viewX, y: viewY, width: viewW, height: viewH }, element.width, element.height)
+  }, [image, size.width, size.height, viewX, viewY, viewW, viewH, geometry.rotate, geometry.straighten])
 
   if (!image || !frame) {
     return <div className="min-h-[320px] flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-ink-faint" /></div>
@@ -99,30 +95,39 @@ export function CropEditor({ src, geometry, onCrop, ratio = null, editing, strai
     if (!onCrop || !box.current) return
     event.preventDefault()
     event.stopPropagation()
+    if (drag.current) return                                     // a second finger does not take over the drag in progress
     const rect = box.current.getBoundingClientRect()
-    drag.current = { handle, start: crop, x: event.clientX, y: event.clientY, width: rect.width, height: rect.height }
-    box.current.setPointerCapture(event.pointerId)
+    drag.current = { pointer: event.pointerId, handle, start: crop, x: event.clientX, y: event.clientY, width: rect.width, height: rect.height }
+    box.current.setPointerCapture?.(event.pointerId)
     setDragging(true)
   }
   const move = (event: PointerEvent<HTMLDivElement>) => {
     const current = drag.current
-    if (!current || !onCrop) return
+    if (!current || !onCrop || event.pointerId !== current.pointer) return
     onCrop(dragCrop(current.start, current.handle, (event.clientX - current.x) / current.width, (event.clientY - current.y) / current.height, ratio))
   }
+  /* The drag ends on release, cancel, or when the browser takes the pointer away (lostpointercapture). */
   const end = (event: PointerEvent<HTMLDivElement>) => {
-    if (!drag.current) return
+    const current = drag.current
+    if (!current || event.pointerId !== current.pointer) return
     drag.current = null
     setDragging(false)
-    if (box.current?.hasPointerCapture(event.pointerId)) box.current.releasePointerCapture(event.pointerId)
+    if (box.current?.hasPointerCapture?.(event.pointerId)) box.current.releasePointerCapture(event.pointerId)
   }
+  /* Arrow keys move the box; Shift + arrow keys resize it (right/down grow it, left/up shrink it). */
   const nudge = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!onCrop) return
-    const step = event.shiftKey ? 0.05 : 0.01
+    const step = 0.01
     const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }
     const delta = moves[event.key]
     if (!delta) return
     event.preventDefault()
-    onCrop(dragCrop(crop, 'move', delta[0], delta[1], ratio))
+    if (event.shiftKey) {
+      const handle: Handle = delta[0] !== 0 ? 'e' : 's'
+      onCrop(dragCrop(crop, handle, delta[0], delta[1], ratio))
+    } else {
+      onCrop(dragCrop(crop, 'move', delta[0], delta[1], ratio))
+    }
   }
 
   const percent = (value: number) => `${value * 100}%`
@@ -132,15 +137,15 @@ export function CropEditor({ src, geometry, onCrop, ratio = null, editing, strai
   return (
     <div
       ref={box}
-      className="relative mx-auto overflow-hidden select-none touch-none"
+      className={`relative mx-auto overflow-hidden select-none ${editing ? 'touch-none' : ''}`}
       style={{ aspectRatio: `${viewWidth} / ${viewHeight}`, width: `min(100%, calc(70vh * ${viewWidth / viewHeight}))` }}
-      onPointerMove={move} onPointerUp={end} onPointerCancel={end}
+      onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
     >
       <canvas ref={canvas} role="img" aria-label={alt} className="absolute inset-0 w-full h-full" />
       {editing && straightening && <div aria-hidden className="absolute inset-0 pointer-events-none" style={{ backgroundImage: fineGrid }} />}
       {editing && onCrop && (
         <div
-          role="group" aria-label="Crop area. Drag to move, drag the edges or corners to resize; arrow keys move it." tabIndex={0}
+          role="group" aria-label="Crop area. Drag to move, drag the edges or corners to resize; arrow keys move it, Shift with arrow keys resizes it." tabIndex={0}
           onKeyDown={nudge} onPointerDown={begin('move')}
           className={`absolute border-2 border-white outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${CURSORS.move}`}
           style={{
