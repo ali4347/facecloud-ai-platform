@@ -136,28 +136,55 @@ async function refreshAccessToken(): Promise<RefreshOutcome> {
   return refreshInFlight
 }
 
-/** When a JWT stops being valid, in milliseconds since 1970, or null when it cannot be read. */
-function expiryOf(token: string): number | null {
+/** When a JWT was issued (`iat`) and when it stops being valid (`exp`), in milliseconds since 1970, or null when unreadable. */
+function claimsOf(token: string): { issued: number | null; expiry: number | null } {
   try {
     const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
     const claims = JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4)))
-    return typeof claims.exp === 'number' ? claims.exp * 1000 : null
+    return {
+      issued: typeof claims.iat === 'number' ? claims.iat * 1000 : null,
+      expiry: typeof claims.exp === 'number' ? claims.exp * 1000 : null,
+    }
   } catch {
-    return null
+    return { issued: null, expiry: null }
   }
 }
 
 /**
  * Called while the person is active in the page. The server ends a session whose refresh token is not used within the
- * idle window, and a person can read or edit for a long time without sending a request; so when less than half of the
- * window is left on the refresh token, refresh it now. A refusal means the session already ended: say so like any other.
+ * idle window, and a person can read or edit for a long time without sending a request; so once the refresh token is
+ * half a window old, refresh it now. The decision is on the token's AGE, not on the time it has left: near the session's
+ * absolute limit the server caps every new token's expiry at that limit, so "time left" never grows again and would ask
+ * for a refresh on every activity tick. A refusal means the session already ended: say so like any other.
  */
 export async function keepSessionAlive(idleWindowMs: number): Promise<void> {
   const refresh = getRefreshToken()
   if (!refresh) return
-  const expiry = expiryOf(refresh)
-  if (expiry === null || expiry - Date.now() > idleWindowMs / 2) return
+  const { issued, expiry } = claimsOf(refresh)
+  const now = Date.now()
+  if (issued !== null) {
+    if (now - issued < idleWindowMs / 2) return
+  } else if (expiry === null || expiry - now > idleWindowMs / 2) {
+    return
+  }
   if ((await refreshAccessToken()) === 'invalid') announceSessionLost()
+}
+
+/**
+ * The refresh token to send when signing out. When the access token has run out, the sign-out request would be refused,
+ * refreshed and sent again with the token from BEFORE that refresh (already replaced, so the server could not use it);
+ * refresh first instead, and send the newest token. Null when there is no session left to end.
+ */
+export async function refreshTokenForSignOut(): Promise<string | null> {
+  if (!getRefreshToken()) return null
+  const access = getAccessToken()
+  const accessExpiry = access ? claimsOf(access).expiry : null
+  if (accessExpiry === null || accessExpiry - Date.now() < 10_000) {
+    const outcome = await refreshAccessToken()
+    refusedBecause = null // the person is signing out anyway: a refusal here must not colour a later "session ended" message
+    if (outcome !== 'ok') return null
+  }
+  return getRefreshToken()
 }
 
 export interface RequestOptions {

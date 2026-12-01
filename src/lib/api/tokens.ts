@@ -10,6 +10,7 @@
  * dead.
  */
 import { currentPortal, loginStore, refreshKey, type Portal } from '../portal'
+import { forgetActivity } from '../sessionPolicy'
 
 /* Every function takes the portal it is for and defaults to the page the person is on, so the user, admin and
    moderator portals each have their own tokens and never see one another's. */
@@ -43,4 +44,6 @@ export function setRefreshToken(token: string | null, portal: Portal = currentPo
 export function clearTokens(portal: Portal = currentPortal()): void {
   accessTokens[portal] = null
   setRefreshToken(null, portal)
+  // The ended session's activity record goes too, so it can never sign out the next sign-in in this tab.
+  forgetActivity(portal)
 }

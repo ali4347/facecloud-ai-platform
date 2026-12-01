@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Role } from '../data/mock'
 import { currentPortal, loginStore, sessionKey } from './portal'
+import { forgetActivity, noteActivity } from './sessionPolicy'
 
 export interface Session {
   token?: string
@@ -34,6 +35,9 @@ export function saveSession(session: Session): void {
   } catch {
     // Blocked storage: the person stays signed in until the page is reloaded.
   }
+  /* Saving a session is a sign-in (or the person renaming themselves): either way they are here now. Without this an
+     activity record left from an earlier session in this tab could sign the new one straight out as "inactive". */
+  noteActivity(session.role)
 }
 
 /** Forget one portal's session (this page's portal unless told otherwise); the other portals stay signed in. */
@@ -43,6 +47,7 @@ export function clearSession(portal: Role = currentPortal()): void {
   } catch {
     // Blocked storage: there is nothing stored to clear.
   }
+  forgetActivity(portal)
 }
 
 /**

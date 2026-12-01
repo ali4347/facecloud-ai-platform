@@ -1,4 +1,4 @@
-import { apiFetch, ApiError } from './client'
+import { apiFetch, ApiError, refreshTokenForSignOut } from './client'
 import { setAccessToken, setRefreshToken, getRefreshToken, clearTokens } from './tokens'
 import type { Role } from '../../data/mock'
 import { initialsFrom, saveSession } from '../session'
@@ -118,6 +118,7 @@ export async function registerFromInvitation(input: {
   const portal = (data.dashboard ?? data.role ?? 'user') as Role
   setAccessToken(data.access, portal)
   if (data.refresh) setRefreshToken(data.refresh, portal)
+  rememberSessionLimits(data.session, portal)
   const user = data.user ?? { email: input.email }
   const name = displayNameOf(user)
   saveSession({ role: portal, email: user.email, name, initials: initialsFrom(name), emailVerified: true })
@@ -305,8 +306,8 @@ export async function signInToPortal(
 
 /** Sign out this device. The tokens are cleared even if the call fails. */
 export async function logout(): Promise<void> {
-  const refresh = getRefreshToken()
   try {
+    const refresh = await refreshTokenForSignOut()
     if (refresh) await apiFetch('/api/user/logout/', { body: { refresh } })
   } catch {
     // Already invalid server-side; clearing locally is what matters.
