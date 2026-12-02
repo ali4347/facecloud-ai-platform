@@ -1,6 +1,7 @@
 # FaceCloud — Frontend Defence Preparation (Roman Urdu + English)
 
-> **Kis ke liye:** Ali Hassan, FYP defence (Wednesday 25 Nov 2026) ki tayyari. / For Ali's own revision before the defence.
+> **Kis ke liye:** Ali Hassan, FYP defence ki tayyari. / For Ali's own revision before the defence.
+> **Updated 2 Dec 2026:** 25 Nov ke baad jo bana wo **section 0.5** mein hai; purani baatein jo badal gayin (code-splitting, tests, token storage, deploy) unki jagah theek kar di hain.
 > **Scope:** sirf **frontend** (`~/Downloads/FYP`). Backend Ijaz ka hai; jahan frontend backend par depend karta hai wahan clearly likha hai.
 > **Sach ka usool:** har baat is repo ke code se li gayi hai (file ka naam saath hai). Jo cheez maine verify nahi ki, uske saamne **[check nahi kiya]** likha hai.
 > **How to read:** har topic mein pehle Roman Urdu, phir English. File paths `src/...` repo ke andar hain.
@@ -15,7 +16,27 @@ FaceCloud ek AI facial-image enhancement platform hai. User photo (ya ZIP) uploa
 **English:**
 FaceCloud is an AI facial-image enhancement platform. A user uploads a photo (or a ZIP); the system first checks quality and faces, then enhances it with AI (denoise, deblur, low-light, face restoration, upscaling). Photos of the same person are grouped automatically into "Person Folders". There are three portals: **User**, **Moderator** (reviews a team's photos) and **Admin** (oversees the system). The frontend is a **React 19 + TypeScript + Vite + Tailwind** single-page application that talks to the backend over a **REST API with JWT tokens**.
 
-**Numbers (is repo se, `find`/`grep` se gine):** `src/` mein ~37,700 lines TypeScript/TSX; 95 page files (demo + live versions alag files hain, is liye count zyada hai); 90 component files; 31 files `src/lib/api/` mein (har backend area ka apna module); 82 `<Route>` entries `src/App.tsx` mein; sirf 2 env variables (`VITE_API_URL`, `VITE_USE_API`).
+**Numbers (2 Dec 2026, `main` `0d54860`, `find`/`grep` se gine):** `src/` mein ~44,600 lines TypeScript/TSX (tests ke baghair); 112 page files (demo + live versions alag files hain, is liye count zyada hai); 109 component files; 34 files `src/lib/api/` mein (har backend area ka apna module); 117 `<Route>` entries `src/App.tsx` mein; 27 test files, **238 tests** (Vitest); sirf 2 env variables (`VITE_API_URL`, `VITE_USE_API`).
+
+---
+
+## 0.5 25 Nov ke baad kya naya bana / What is new since 25 Nov
+
+| Feature | Roman Urdu | Code |
+|---|---|---|
+| **Organization Owner Panel** (`/owner`) | Organization ka owner ab simple user ka interface nahi, alag admin jaisa panel dekhta hai: Overview (users "used / limit", moderator "x of 1"), Users (invite, role badlo, deactivate, remove), Moderator, Photo Review, Downloads, Leave requests, Reports, Audit, Settings. Owner ko moderator ki poori access hai, sirf **apni** organization ki. | `src/pages/owner/*`, `src/lib/ownerPanel.tsx`, `src/lib/panel.ts` (moderator pages `/owner` ke neeche dobara use hoti hain: `usePanelBase()`/`inPanel()`) |
+| **Plan limits** | Free 5, Team 25, Enterprise 100 users; har organization mein **sirf 1 moderator** (doosra ho to backend `403 plan_limit_reached` deta hai, owner "Keep this moderator" se ek chunta hai). "Members" ka naam ab "Users". | `OwnerModerator.tsx`, admin `Organizations.tsx` (`PLAN_USERS`) |
+| **Organization Workspace** (`/workspace`) | Organization ka user alag dashboard dekhta hai: upload hamesha organization mein jata hai, moderator review karta hai; **seedha download nahi**, photo chun kar moderator ko **download request** bhejta hai. Simple users ka data na owner dekhta hai na moderator; simple user ko sirf admin dekhta hai. | `src/pages/workspace/*`, `src/lib/memberWorkspace.tsx`, `Login.tsx` `startPage()` (owner → `/owner`, org user → `/workspace`, baqi → `/dashboard`) |
+| **Review card** | Photo download ke baad ek dafa 5 star + comment ka card (sirf user portal, sirf photo download par; "Not now" ke baad dobara nahi poochta — server par yaad rehta hai). Admin ke liye `/admin/reviews` (average, 1–5 chart, list). | `src/components/reviews/ReviewPromptHost.tsx`, `src/lib/saveBlob.ts` (`announce`), `src/pages/admin/Reviews.tsx` |
+| **Crop & rotate** | Photo editor mein crop box (mouse, touch, keyboard), presets (1:1, 4:5, 16:9, 3:2), 90° rotate, straighten slider. Frontend sirf geometry bhejta hai (0–1 fractions); asli tasveer server banata hai. Purana server ho to crop card chhup jata hai. | `src/components/features/CropEditor.tsx`, `src/lib/cropGeometry.ts` |
+| **Session per tab + idle sign-out** | Login ab har tab ka apna hai (`sessionStorage`): naya tab / copy kiya hua tab dobara login maangta hai, reload par login rehta hai. Kuch na karo to sign out: admin 15 min, user/moderator 30 min (ya server ka `idle_timeout_seconds`). | `src/lib/useIdleSignOut.ts`, `src/lib/sessionPolicy.ts`, `src/lib/duplicateTab.ts` |
+| **Landing page ke asli numbers** | 99.2% jaise haath se likhe numbers hata diye; ab backend ke database se: photos processed, faces detected, % photos with a face, average processing time. Na milen to section chhup jata hai, jhoota number kabhi nahi. | `src/components/landing/LiveStats.tsx`, `src/lib/api/publicStats.ts` (`GET /api/public/stats/`) |
+| **Security headers** | Website par HSTS, `nosniff`, `X-Frame-Options DENY` (clickjacking), Referrer-Policy, Permissions-Policy (camera sirf apni site). | `public/.htaccess` |
+| **Landing speed** | Code-splitting (`React.lazy`, 92 jagah): pehla page sirf zaroori code leta hai (`index-*.js` ~345 kB, gzip ~104 kB). | `src/App.tsx` |
+
+**English (one line each):** owner panel at `/owner` with full moderator powers over their own organization only; plan user limits (5/25/100) and one moderator per organization; a separate organization workspace at `/workspace` where downloads go through a request to the moderator; a one-time review card after a photo download plus an admin reviews page; crop/rotate/straighten rendered by the server; per-tab sessions with idle sign-out; live platform figures on the landing page; security headers; code-splitting.
+
+**Database dikhane ke liye:** `~/FaceCloud_ops/db-defence-2026-12-02.sqlite3` ko **DB Browser for SQLite** mein kholo → "Browse Data" → table list se `1_users` … `9_download_requests` (naam ke saath parhne layak views). Is copy se test accounts (`@example.test`) nikale hue hain. Ye file kisi ko share mat karo: is mein asli e-mails aur password hashes hain (hash, asli password nahi).
 
 ---
 
@@ -105,31 +126,35 @@ qa/                   test scripts + backend gap register + prompts for backend 
 - **English:** The browser loads one `index.html`; React Router renders the right component for the URL. `public/.htaccess` rewrites unknown paths to `index.html`, otherwise refreshing a deep link would 404 on Hostinger.
 - **Nested routes (`App.tsx`):** `/dashboard` ek layout route hai (`<AppShell role="user"/>`) jis ke andar child pages `<Outlet/>` mein aate hain, is liye sidebar/topbar har page par dobara nahi banta.
 - **Redirects:** `<Navigate>` purane URLs ko naye par bhejta hai (jaise `/dashboard/places` → `/dashboard/images`, `/signup` → `/register`).
-- **Weakness (sach):** koi `React.lazy`/code-splitting nahi (grep: 0). Isi liye build ek bara `index-*.js` (~3.2 MB, gzip ~810 kB) banata hai aur Vite size warning deta hai. / No code-splitting, so one ~3.2 MB bundle (Vite warns).
+- **Code-splitting (PR #18, 30 Nov):** pages `React.lazy` se load hoti hain (92 jagah), is liye pehla `index-*.js` ~345 kB (gzip ~104 kB) hai; baqi code page kholne par aata hai. / Pages are lazy-loaded, so the entry bundle is ~345 kB (gzip ~104 kB).
 
 ### 4.2 Teen portal aur role protection / Three portals and role protection
 
-- **Roman:** `ProtectedRoute` (user/admin) aur `ModeratorAccessGate` check karte hain ke us portal ka session `localStorage` mein hai ya nahi; nahi ho to us portal ke login par bhejte hain (`/login`, `/admin/login`, `/moderator/login`); role ghalat ho to `/unauthorized`. **Har portal ki apni keys** hain (`facecloud_session:<portal>`, `facecloud_refresh:<portal>` — `src/lib/portal.ts`), taake admin ek tab mein login kare to dusre tab ka user session na tootay (ye ek asli bug tha jo fix hua).
+- **Roman:** `ProtectedRoute` (user/admin) aur `ModeratorAccessGate` check karte hain ke us portal ka session is tab ke `sessionStorage` mein hai ya nahi (2 Dec se pehle `localStorage` tha); nahi ho to us portal ke login par bhejte hain (`/login`, `/admin/login`, `/moderator/login`); role ghalat ho to `/unauthorized`. **Har portal ki apni keys** hain (`facecloud_session:<portal>`, `facecloud_refresh:<portal>` — `src/lib/portal.ts`), taake admin ek tab mein login kare to dusre tab ka user session na tootay (ye ek asli bug tha jo fix hua).
+- **Owner Panel (`/owner`) aur Workspace (`/workspace`)** alag portal nahi: user portal ka hi session istemal karte hain; `OwnerAccessGate` / `MemberAccessGate` dekhte hain ke banda owner / organization user hai, warna `/dashboard` par bhejte hain.
 - **English:** `ProtectedRoute` checks that the portal's own session exists, else redirects to that portal's login; wrong role → `/unauthorized`. Each portal stores its tokens under its own key so signing in as admin doesn't overwrite a user tab.
 - **⚠️ Zaroori sawal / The key question: "Kya frontend ka check security hai?"**
   - **Roman:** Nahi. `ProtectedRoute` sirf **UX** hai (galat page na dikhe). Asli security **backend** hai: har API call par JWT check hota hai aur backend role/ownership check karta hai (doosre ka record maange to 404 deta hai — `client.ts` comment). Koi frontend check bypass kar bhi le to data nahi milega.
   - **English:** No. The guard is UX only. Real enforcement is the backend (JWT on every call, role/ownership checks; someone else's record returns 404).
-  - Code se dikhne wali limit: `ProtectedRoute` sirf `localStorage` ka stored session dekhta hai (`readSessionRaw`), token verify nahi karta — verify backend karta hai.
+  - Code se dikhne wali limit: `ProtectedRoute` sirf `sessionStorage` ka stored session dekhta hai (`readSessionRaw`), token verify nahi karta — verify backend karta hai.
 
 ### 4.3 Authentication / JWT flow (`src/lib/api/client.ts`, `tokens.ts`, `auth.ts`)
 
 **Roman Urdu:**
 1. Login par backend **access token** (chhota, ~15 min) aur **refresh token** deta hai.
 2. **Access token sirf memory mein** (JS variable) rakha jata hai — `localStorage` mein nahi — taake XSS bug se seedha chori na ho.
-3. **Refresh token `localStorage` mein** (reload ke baad login rakhne ke liye). Ye **rotate** hota hai: har refresh par naya milta hai aur purana mar jata hai, is liye naya hamesha save karna zaroori hai.
+3. **Refresh token `sessionStorage` mein** (har tab ka apna; reload ke baad login rehta hai, naya tab login maangta hai — 2 Dec se pehle `localStorage` tha). Ye **rotate** hota hai: har refresh par naya milta hai aur purana mar jata hai, is liye naya hamesha save karna zaroori hai.
 4. Page reload par access token gayab hota hai; pehli request se pehle client refresh token se naya access token le leta hai (`request()` ke shuru mein), 401 ka intezaar nahi karta.
 5. Agar server `401` + `code: token_not_valid` de to **ek baar refresh** karke wohi request dobara bhejta hai.
 6. Bohat si requests ek saath expire hon to **sirf ek refresh** chalta hai (`refreshInFlight` promise), baqi usi ka intezaar karti hain — warna rotation ki wajah se baaki refresh fail ho kar session maar dete.
 7. Phir bhi 401 ho to tokens saaf + `facecloud:session-lost` event; `AppShell` sun kar user ko login par bhejta hai.
+8. **Idle sign-out (`useIdleSignOut.ts`):** mouse/keyboard/scroll/touch "activity" hai; itni der kuch na ho (admin 15, user/moderator 30 min, ya server ka `session.idle_timeout_seconds`) to sign out aur login page par wajah likhi aati hai (`session_idle` / `session_expired`). Waqt `Date.now()` se napte hain, is liye laptop so kar uthe to bhi sahi.
+9. **Keep-alive:** banda kaam kar raha ho magar request na bhej raha ho to token aadhi muddat purana hone par chupke se refresh (warna server idle samajh leta).
+10. **Duplicate tab (`duplicateTab.ts`):** "Duplicate tab" browser `sessionStorage` copy kar deta hai; naya tab `BroadcastChannel` par poochta hai "ye token kisi aur tab ke paas hai?" (sirf SHA-256 fingerprint bhejta hai, token nahi). Jawab aaye to copy wala tab login chhor deta hai.
 
-**English:** Short-lived access token kept **in memory only**; rotating refresh token in `localStorage` per portal. On reload the client exchanges the refresh token before the first request. On `401 token_not_valid` it refreshes once and retries. Concurrent refreshes are collapsed into one promise (`refreshInFlight`) because rotation would invalidate the extras. If recovery fails it fires `facecloud:session-lost` and the shell signs the person out.
+**English:** Short-lived access token kept **in memory only**; rotating refresh token in the tab's `sessionStorage` per portal (one login per tab), idle sign-out, keep-alive and a duplicate-tab check. On reload the client exchanges the refresh token before the first request. On `401 token_not_valid` it refreshes once and retries. Concurrent refreshes are collapsed into one promise (`refreshInFlight`) because rotation would invalidate the extras. If recovery fails it fires `facecloud:session-lost` and the shell signs the person out.
 
-- **Q: "localStorage mein token kyun? XSS?"** — **Roman:** Trade-off hai. Access token memory mein hai (chhota). Refresh token localStorage mein hai kyunki reload ke baad session chahiye; usay rotate karte hain aur backend usay revoke kar sakta hai ("logout everywhere" `auth.ts: logoutEverywhere`). HttpOnly cookie behtar hoti, lekin wo backend ka design hai [kya backend cookie support karta hai — check nahi kiya]. **English:** A documented trade-off: refresh token must survive reload; mitigated by rotation + server-side revoke. HttpOnly cookies would be stronger but need backend support.
+- **Q: "sessionStorage mein token kyun? XSS?"** — **Roman:** Trade-off hai. Access token memory mein hai (chhota). Refresh token `sessionStorage` mein hai kyunki reload ke baad session chahiye (tab band = token khatam, `localStorage` se behtar); usay rotate karte hain aur backend usay revoke kar sakta hai ("logout everywhere" `auth.ts: logoutEverywhere`). HttpOnly cookie behtar hoti, lekin wo backend ka design hai [kya backend cookie support karta hai — check nahi kiya]. **English:** A documented trade-off: refresh token must survive reload; mitigated by rotation + server-side revoke. HttpOnly cookies would be stronger but need backend support.
 - **Q: "Cookies/CORS?"** — `fetch` mein `credentials` nahi bheji jati; sirf `Authorization: Bearer` header. CORS backend ki settings par hai. / No cookies are sent; only a bearer header. CORS is configured on the backend.
 - **Auth ke aur features (`auth.ts`):** register, email verify (`/verify-email?registration_id&token`), resend link, forgot/reset password (`/reset-password/:uid/:token`), account invitation (`/accept-invitation?token`), team invitation (`/invitations/:token`), change password, change email confirmation, logout / logout everywhere, `restoreSession`.
 
@@ -205,8 +230,9 @@ qa/                   test scripts + backend gap register + prompts for backend 
 
 ### 4.14 Moderator aur Admin portal
 
+- **Owner Panel (`/owner`):** organization ka owner yahi moderator pages istemal karta hai (photo review, downloads, leave requests, reports, audit) aur upar se Users / Moderator / Settings; sirf apni organization. Detail section 0.5 mein.
 - **Moderator:** apni organization ke andar photos review (`ReviewQueue`, `ModeratorImageReviewLive`), identity review, batch management, members, logs, reports/exports, notifications. Agar organization na ho to `NoOrganizationGuard`.
-- **Admin:** overview, statistics, users, moderators, organizations, invitations, audit logs, security, privacy audit, system health/monitoring, upload & rejection statistics, image monitoring (sirf file ki details aur automatic quality result; admin ko user ki tasveer nahi dikhti aur wo accept/reject nahi karta: privacy), contact inbox.
+- **Admin:** overview, statistics, users, moderators, organizations, invitations, audit logs, security, privacy audit, system health/monitoring, upload & rejection statistics, image monitoring (sirf file ki details aur automatic quality result; admin ko user ki tasveer nahi dikhti aur wo accept/reject nahi karta: privacy), contact inbox, **reviews** (`/admin/reviews`). Organization banate waqt plan ke saath user ki had dikhti hai ("Free · 5 users").
 - Page file ke do version hain (`XxxLive.tsx` asli API, `Xxx.tsx` wrapper/demo) — wajah: demo/live ka switch.
 
 ### 4.15 Theme (dark/light) — `src/lib/theme.ts`
@@ -302,6 +328,8 @@ qa/                   test scripts + backend gap register + prompts for backend 
 | Passwords? | Frontend sirf bhejta hai (HTTPS par hona chahiye); hash backend karta hai. Password field `PasswordInput.tsx` (show/hide). | Hashing is server-side. |
 | Role bypass? | Frontend guard sirf UX; backend har call par enforce karta hai. | Server enforces. |
 | Secrets? | Frontend mein koi secret/API key nahi; sirf 2 public `VITE_` variables. `.env` commit nahi hota. | No secrets in the bundle. |
+| Session chori / koi computer khula chhor de? | Login har tab ka alag (`sessionStorage`); kuch na karo to admin 15, user 30 min mein sign out; server bhi idle aur fixed time ke baad session khatam karta hai; copy kiya hua tab login maangta hai. | Per-tab sessions, idle sign-out on client and server. |
+| Clickjacking / headers? | `.htaccess` mein `X-Frame-Options DENY` + `frame-ancestors 'none'`, HSTS, `nosniff`, Referrer-Policy, Permissions-Policy (camera sirf apni site). | Security headers on the site. |
 | Brute force/rate limit? | Backend throttle deta hai (429); frontend ye sentence dikhata hai. | Backend throttles; UI shows the wait time. |
 | HTTPS? | Live site HTTPS par hai; API ko bhi HTTPS par hona chahiye (mixed-content block warna). Local backend abhi HTTP. | Needed for camera and mixed content. |
 | Privacy of faces? | Consent pehle; erase/export tools; photos ka direct public URL nahi (token ke peeche). | Consent-gated; erase/export. |
@@ -329,10 +357,10 @@ qa/                   test scripts + backend gap register + prompts for backend 
 ## 11. Build, deploy, hosting
 
 - **Commands (`package.json`):** `npm run dev` (Vite dev server), `npm run build` (`tsc -b && vite build` → `dist/`), `npm run lint` (`oxlint`), `npm run preview`.
-- **Deploy:** abhi **manual** — `dist/` ko Hostinger par upload (live: facecloudai.com, `Last-Modified` 24 Nov 2026 15:58 GMT, API `https://api.facecloudai.com`). `public/.htaccess` (SPA fallback + 1 saal immutable cache static assets par) `dist/` mein copy hota hai. Dot-file hone ki wajah se upload mein chhoot sakti hai — warna deep links 404.
+- **Deploy:** script se — `FRONTEND_REF=origin/main bash ~/FaceCloud_ops/deploy_frontend.sh` (dry run), phir `--go`: GitHub ka `main` saaf copy mein build hota hai, demo-mode build rok diya jata hai, purani site ka backup Mac par, phir rsync se Hostinger (pehle assets, aakhir mein `index.html`). Backend: `bash ~/FaceCloud_ops/deploy_vps.sh` (backup, migrate, restart). **Pehle backend, phir frontend.** Live: facecloudai.com, API `https://api.facecloudai.com`. `public/.htaccess` (SPA fallback + 1 saal immutable cache static assets par) `dist/` mein copy hota hai. Dot-file hone ki wajah se upload mein chhoot sakti hai — warna deep links 404.
 - **Live backend se jorna:** `.env.production` mein `VITE_USE_API=true` aur `VITE_API_URL=https://<backend>` rakh kar naya build, backend par CORS mein frontend ka domain, aur backend ka `FRONTEND_URL` email links ke liye.
 - **Known loose ends:** canonical/og:url/sitemap `www.facecloudai.pro` par hain jab ke live site `facecloudai.com` hai (SEO mismatch).
-- **English:** Manual upload of `dist/` to Hostinger; env vars are build-time; backend needs CORS + `FRONTEND_URL`.
+- **English:** Scripted deploy (backend first, then frontend via rsync with a backup); env vars are build-time; backend needs CORS + `FRONTEND_URL`.
 
 ---
 
@@ -358,15 +386,15 @@ qa/                   test scripts + backend gap register + prompts for backend 
 
 | Kamzori | Kya bolna hai |
 |---|---|
-| Code-splitting nahi (3.2 MB bundle) | "Known; agla step `React.lazy`." |
-| Unit tests nahi | "E2E QA scripts + CI type-check/lint/build; unit tests future work." |
+| ~~Code-splitting nahi~~ | Ho gaya (PR #18): `React.lazy`, entry bundle ~345 kB. |
+| Tests kam hain | 238 Vitest tests (27 files: auth/session, downloads, owner panel, reviews, crop geometry, live stats…) + CI (type-check, lint, build, `npm audit`). Poore UI ke automated E2E abhi nahi: "future work". |
 | Radix/CVA installed lekin unused | "Pehle plan tha, ab apne components; unused dependencies hatani chahiye." |
 | `LiveEnhancementPanel.tsx` 1,581 lines | "Refactor future work." |
 | Demo/Live ke do file versions | "Migration ke dauran; jab sab live ho jaye to demo versions hata sakte hain." |
 | `ProtectedRoute` sirf stored session dekhta hai | "UX guard; asli security backend." |
-| Live site par pichhla deploy kab ka hai | "Live site commit `1c33f73` ka live-mode build hai; naya commit aaye to dobara `dist/` upload karna parta hai (manual deploy)." |
+| Deploy automatic nahi | "Script se hota hai (`deploy_frontend.sh`, `deploy_vps.sh`), CI se nahi; merge karne se site nahi badalti." |
 | Polling, WebSocket nahi | "Simple aur reliable; future: SSE/WebSocket." |
-| Refresh token `localStorage` mein | "Rotation + server revoke; HttpOnly cookie better (backend change chahiye)." |
+| Refresh token browser storage mein (`sessionStorage`) | "Rotation + server revoke + idle sign-out; HttpOnly cookie aur behtar hoti (backend change chahiye)." |
 | SEO domain mismatch (.pro vs .com) | "Config ki ghalti, deploy se pehle theek hogi." |
 | Rejected photos ke picture nahi (server file nahi rakhta) | "Backend file store nahi karta jab file invalid ho; card par 'Rejected' + wajah dikhti hai." |
 
@@ -413,5 +441,7 @@ qa/                   test scripts + backend gap register + prompts for backend 
 - [ ] `npm run build` pass ho (aaj kal pass hai) — `.env` mein `VITE_USE_API=true`, `VITE_API_URL=http://localhost:8000` (apne backend ka address).
 - [ ] Live camera ke liye HTTPS/localhost aur camera permission.
 - [ ] Is file mein jahan **[check nahi kiya]** likha hai wahan khud code khol kar dekh lo ya Ijaz se pooch lo.
+- [ ] Database dikhana ho to `~/FaceCloud_ops/db-defence-2026-12-02.sqlite3` DB Browser for SQLite mein (views `1_users` … `9_download_requests`; section 0.5).
+- [ ] Naye features ek dafa chala kar dekh lo: owner login → `/owner`, organization user → `/workspace` (download request), photo download → review card, editor → crop, 30 min idle → sign out.
 - [ ] 3 files ko dil se jaan lo: `src/lib/api/client.ts`, `src/lib/useApiResource.ts`, `src/App.tsx` — zyada tar sawal yahin se nikalte hain.
 - [ ] Backend ke sawal (model kaun sa, DB, queue) Ijaz ko redirect karo ya unka jawab pehle se le lo.
