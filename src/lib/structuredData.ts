@@ -96,8 +96,9 @@ export function pageStructuredData(page: PageSeo): Json {
       graph.push({
         '@type': 'Organization',
         '@id': ORG_ID,
-        founder: OWNERS.filter(o => o.main).map(person),
-        employee: [...OWNERS.filter(o => !o.main), ...TEAMS.flatMap(team => team.people)].map(person),
+        // Both cards under "The Founders" are founders (Founder; Co-Founder & CEO).
+        founder: OWNERS.map(person),
+        employee: TEAMS.flatMap(team => team.people).map(person),
       })
       break
     }
