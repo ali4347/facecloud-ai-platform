@@ -8,7 +8,7 @@
 > **Section 2 (Change Log)** and refresh any affected status section, in the same sitting as the work.
 > (Enforced for Claude Code by `CLAUDE.md` and the Stop hook in `.claude/hooks/check-work-log.sh`.)
 
-**Last updated:** 2026-11-27
+**Last updated:** 2026-12-16
 **Repository:** `git@github.com:ali4347/facecloud-ai-platform.git` (branch `main`)
 **Live site:** https://facecloudai.com (Hostinger, manual upload of `dist/`)
 
@@ -45,6 +45,17 @@ backend: `cd backend && npm run seed` / `npx prisma studio` · infra: `docker co
 ## 2. Change Log (newest first — add new entries at the top of this list)
 
 Format: `### YYYY-MM-DD — short title` · status (`committed <hash>` / `uncommitted`) · what changed · files.
+
+### 2026-12-16 — About page: new founder and leadership roles; Valentyn P. taken off
+*Status:* committed on branch `fix/about-founder-roles` (from `origin/main` `862a16d`). Not deployed.
+- **Asked by Ali:** Ali Hassan → Founder; Muhammad Asif → Co-Founder & CEO; Ijaz Ahmad → COO; Kamal Ahmad → CMO; remove Valentyn P.
+- **Changed:**
+  - `src/content/team.ts`: "The Founders / Ownership" now shows Ali Hassan (Founder, the highlighted main card, no title line) and Muhammad Asif (Co-Founder & CEO, title "CEO, Datamart" kept). Ali Hassan left the Development Team (so he is not shown twice), which now has Ijaz Ahmad (COO) and Vaneeza Sohaib. Kamal Ahmad is CMO in the Marketing Team. Valentyn P. is no longer listed.
+  - `src/lib/structuredData.ts`: the About page's JSON-LD lists both founders as `founder` and the teams as `employee`.
+  - `README.md` About section updated.
+  - `public/team/valentyn-p.jpg` is kept (no file deleted), just unused.
+- **Verified:** `npm run build` passes. A screenshot of `/about` from `vite preview` shows the new cards (two founders, a 2-card Development Team, CMO badge). The JSON-LD `founder` starts with Ali Hassan.
+- **Files:** `src/content/team.ts`, `src/lib/structuredData.ts`, `README.md`, `WORK_LOG.md`.
 
 ### 2026-11-27 — SEO: alt text, heading order, structured data per page, FAQ data on home and the moderator page
 *Status: committed and pushed to `origin main` (commit "feat(seo): structured data per page, FAQ schema ..."). `npx tsc -p tsconfig.app.json --noEmit`, `npx oxlint` on the touched files and `npm run build` pass. Every JSON-LD block in `dist/index.html` and `dist/_seo/*.html` parses. The built `dist/` was served by the Mac's Apache with the real `.htaccess` (port 8789, stopped afterwards) and checked in headless Chrome:*
